@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Отметить контрольные точки</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 20px; color: #1f2937; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 12px; color: #4b5563; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar button { padding: 6px 12px; cursor: pointer; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
+    .toolbar button.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    img { display: block; max-width: 100%; height: auto; border: 1px solid #d1d5db; cursor: crosshair; }
+    pre { background: #f3f4f6; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+    ol { padding-left: 22px; }
+  </style>
+</head>
+<body>
+  <h1>Отметь контрольные города</h1>
+  <p>Размер оригинала: 1645 × 830. Выбери город, затем кликни по его подписи на карте. Координаты будут в исходных пикселях PDF.</p>
+  <div class="toolbar" id="toolbar"></div>
+  <img id="fragment" src="data/archive-fragment-1785.png" alt="Фрагмент 1785">
+  <h2>Отмеченные точки</h2>
+  <ol id="log"></ol>
+  <h2>Скопируй это мне</h2>
+  <pre id="output">[]</pre>
+
+  <script>
+    const cities = [
+      'Великий Новгород',
+      'Трегубово',
+      'Батецкий',
+      'Мшинская'
+    ];
+    let activeCity = cities[0];
+    const points = [];
+
+    const toolbar = document.getElementById('toolbar');
+    const log = document.getElementById('log');
+    const output = document.getElementById('output');
+    const img = document.getElementById('fragment');
+
+    function renderToolbar() {
+      toolbar.innerHTML = '';
+      cities.forEach((city) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = city;
+        button.className = city === activeCity ? 'active' : '';
+        button.addEventListener('click', () => {
+          activeCity = city;
+          renderToolbar();
+        });
+        toolbar.appendChild(button);
+      });
+    }
+
+    function render() {
+      log.innerHTML = '';
+      points.forEach((point) => {
+        const li = document.createElement('li');
+        li.textContent = `${point.city}: x=${point.x}, y=${point.y}`;
+        log.appendChild(li);
+      });
+      output.textContent = JSON.stringify(points, null, 2);
+    }
+
+    img.addEventListener('click', (event) => {
+      const rect = img.getBoundingClientRect();
+      const x = Math.round((event.clientX - rect.left) * img.naturalWidth / rect.width);
+      const y = Math.round((event.clientY - rect.top) * img.naturalHeight / rect.height);
+      points.push({ city: activeCity, x, y });
+      render();
+    });
+
+    renderToolbar();
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,867 @@
+(function () {
+  'use strict';
+
+  const settlements = window.NOVGOROD_SETTLEMENTS;
+  const history = window.NOVGOROD_HISTORY;
+  const archive = window.ARCHIVE_1785;
+  const PUBLISHED_KEY = 'novgorod_map_published_1789';
+  const MAPS_KEY = 'novgorod_map_saved_maps_v1';
+
+  function isValidMapData(data) {
+    return !!(data && Array.isArray(data.districts) && Array.isArray(data.boundary));
+  }
+
+  function loadPublishedArchive() {
+    try {
+      const raw = localStorage.getItem(PUBLISHED_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      return isValidMapData(data) ? data : null;
+    } catch (error) {
+      console.warn('Не удалось загрузить сохранённую карту', error);
+      return null;
+    }
+  }
+
+  function loadSavedVariants() {
+    try {
+      const list = JSON.parse(localStorage.getItem(MAPS_KEY) || '[]');
+      if (!Array.isArray(list)) return [];
+      const variants = [];
+      list.forEach((item) => {
+        const data = item && item.data;
+        if (!isValidMapData(data)) return;
+        const from = Number(data.yearFrom || item.yearFrom || data.year || 1789);
+        const to = Number(data.yearTo || item.yearTo || from);
+        variants.push({
+          name: item.name || ('Карта ' + from + '-' + to),
+          from: from,
+          to: to,
+          priority: 0,
+          data: data
+        });
+      });
+      return variants.sort((a, b) => a.from - b.from || a.to - b.to);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function loadStaticVariants() {
+    const variants = [];
+    ['ARCHIVE_1919'].forEach((key) => {
+      const data = window[key];
+      if (!isValidMapData(data)) return;
+      const from = Number(data.yearFrom || data.year || 1789);
+      const to = Number(data.yearTo || from);
+      variants.push({
+        name: data.name || ('Карта ' + from + '-' + to),
+        from: from,
+        to: to,
+        priority: 0,
+        data: data
+      });
+    });
+    return variants;
+  }
+
+  const published = loadPublishedArchive();
+  const defaultData = published || window.ARCHIVE_1789;
+  const ARCHIVE_FROM = Number((defaultData && (defaultData.yearFrom || defaultData.year)) || 1789);
+  const ARCHIVE_TO = Number((defaultData && defaultData.yearTo) || 1919);
+  const collectedVariants = loadSavedVariants().concat(loadStaticVariants());
+  if (published) {
+    collectedVariants.unshift({
+      name: 'Карта сайта',
+      from: ARCHIVE_FROM,
+      to: ARCHIVE_TO,
+      priority: 2,
+      data: published
+    });
+  }
+  const variantsByRange = new Map();
+  collectedVariants.forEach((variant) => {
+    const key = variant.from + '-' + variant.to;
+    const previous = variantsByRange.get(key);
+    if (!previous || (variant.priority || 0) > (previous.priority || 0)) {
+      variantsByRange.set(key, variant);
+    }
+  });
+  const mapVariants = Array.from(variantsByRange.values());
+  if (!mapVariants.some((variant) => variant.from === ARCHIVE_FROM && variant.to === ARCHIVE_TO)) {
+    mapVariants.push({
+      name: 'Карта ' + ARCHIVE_FROM + '-' + ARCHIVE_TO,
+      from: ARCHIVE_FROM,
+      to: ARCHIVE_TO,
+      priority: 1,
+      data: defaultData
+    });
+  }
+  mapVariants.sort((a, b) => b.from - a.from || b.to - a.to || (b.priority || 0) - (a.priority || 0));
+  let currentMap = mapVariants[0];
+
+  function mapForYear(year) {
+    const value = Number(year);
+    for (const variant of mapVariants) {
+      if (value >= variant.from && value <= variant.to) return variant;
+    }
+    return null;
+  }
+
+  function isArchiveYear(year) {
+    return !!mapForYear(year);
+  }
+
+  function activeMapData() {
+    return (currentMap && currentMap.data) || defaultData;
+  }
+
+  function availableRanges() {
+    const ranges = [];
+    mapVariants.forEach((variant) => {
+      const range = variant.from + '–' + variant.to;
+      if (ranges.indexOf(range) === -1) ranges.push(range);
+    });
+    return ranges.join(', ');
+  }
+
+  const CURRENT_YEAR = new Date().getFullYear();
+  const START_YEAR = ARCHIVE_FROM;
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    form: $('requestForm'),
+    yearInput: $('yearInput'),
+    placeInput: $('placeInput'),
+    suggestions: $('suggestions'),
+    resultCard: $('resultCard'),
+    resultBody: $('resultBody'),
+    historyCard: $('historyCard'),
+    historyTitle: $('historyTitle'),
+    closeHistory: $('closeHistory'),
+    yearSlider: $('yearSlider'),
+    yearValue: $('yearValue'),
+    yearTitle: $('yearTitle'),
+    yearNote: $('yearNote'),
+    yearTicks: $('yearTicks'),
+    loginButton: $('loginButton'),
+    loginModal: $('loginModal'),
+    loginForm: $('loginForm'),
+    loginPass: $('loginPass'),
+    loginMessage: $('loginMessage'),
+    staffPanel: $('staffPanel'),
+    settingsButton: $('settingsButton'),
+    settingsPanel: $('settingsPanel'),
+    zoomPosition: $('zoomPosition'),
+    showScale: $('showScale'),
+    showHistory: $('showHistory')
+  };
+
+  const MAP_CENTER = [31.19785, 58.71425];
+  const MAP_ZOOM = 8;
+
+  const PIN_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40">' +
+    '<path d="M16 1C8 1 2 7.2 2 15.2 2 26.5 16 39 16 39s14-12.5 14-23.8C30 7.2 24 1 16 1z" ' +
+    'fill="#a63e30" stroke="#ffffff" stroke-width="2"/>' +
+    '<circle cx="16" cy="15" r="5.5" fill="#ffffff"/>' +
+    '</svg>';
+  const PIN_URL = 'data:image/svg+xml,' + encodeURIComponent(PIN_SVG);
+
+  const map = EvaMaps.create('map', {
+    center: MAP_CENTER,
+    zoom: MAP_ZOOM,
+    minZoom: 6,
+    maxZoom: 16,
+    theme: 'light',
+    zoomControl: true,
+    scaleControl: true,
+    keyboard: true,
+    touchZoom: true,
+    doubleClickZoom: true,
+    scrollWheelZoom: true
+  });
+
+  const historySlot = { current: null };
+  const highlightSlot = { current: null };
+  const markerSlot = { current: null };
+  const labelSlot = { current: null };
+  let activePlace = null;
+  let activeUezd = null;
+  let activeModernArea = '';
+
+  function replaceLayer(slot, layer) {
+    if (slot.current) slot.current.remove();
+    slot.current = layer;
+    if (layer) {
+      layer.addTo(map);
+      // EvaMaps обновляет SVG через requestAnimationFrame; в фоновой вкладке
+      // он может не сработать, поэтому рисуем контуры сразу после добавления.
+      layer.onRender(map.transform);
+    }
+  }
+
+  function redrawSlots() {
+    [historySlot, highlightSlot, markerSlot, labelSlot].forEach((slot) => {
+      if (slot.current) slot.current.onRender(map.transform);
+    });
+  }
+
+  function normalize(value) {
+    return String(value || '').toLowerCase().replace(/ё/g, 'е').trim();
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+  }
+
+  function shortUezdName(name) {
+    return String(name || '').replace(/\s+\u0443\u0435\u0437\u0434$/i, '');
+  }
+
+  function matchesUezd(text) {
+    const needle = normalize(text);
+    return activeMapData().districts.find((district) =>
+      normalize(district.name) === needle || normalize(shortUezdName(district.name)) === needle);
+  }
+
+  function uezdCentroid(ring) {
+    let crossSum = 0, cx = 0, cy = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const x0 = ring[j][0], y0 = ring[j][1], x1 = ring[i][0], y1 = ring[i][1];
+      const cross = x0 * y1 - x1 * y0;
+      crossSum += cross;
+      cx += (x0 + x1) * cross;
+      cy += (y0 + y1) * cross;
+    }
+    const average = [
+      ring.reduce((sum, point) => sum + point[0], 0) / ring.length,
+      ring.reduce((sum, point) => sum + point[1], 0) / ring.length
+    ];
+    if (Math.abs(crossSum) < 1e-12) return average;
+    const centroid = [cx / (3 * crossSum), cy / (3 * crossSum)];
+    return ringContains(centroid[0], centroid[1], ring) ? centroid : average;
+  }
+
+  function ringContains(lng, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      if (((yi > lat) !== (yj > lat)) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  function fitRings(rings, maxZoom) {
+    const points = rings.reduce((all, ring) => all.concat(ring), []);
+    if (!points.length) return;
+    const west = Math.min.apply(null, points.map((point) => point[0]));
+    const south = Math.min.apply(null, points.map((point) => point[1]));
+    const east = Math.max.apply(null, points.map((point) => point[0]));
+    const north = Math.max.apply(null, points.map((point) => point[1]));
+    map.fitBounds([west, south, east, north], { maxZoom: maxZoom, padding: [36, 36] });
+    redrawSlots();
+  }
+
+  function clearSelection() {
+    if (markerSlot.current) {
+      markerSlot.current.remove();
+      markerSlot.current = null;
+    }
+    replaceLayer(highlightSlot, null);
+    activePlace = null;
+    activeUezd = null;
+    activeModernArea = '';
+  }
+
+  // Возвращает название уезда/района, который подсвечен.
+  function renderSelection(shouldPan) {
+    if (activeUezd) {
+      const ring = activeUezd.ring || (activeUezd.rings || [])[0];
+      if (isArchiveYear(Number(els.yearSlider.value)) && ring) {
+        const layer = EvaMaps.polygon([ring], {
+          color: '#7d2f24', weight: 4, opacity: 1,
+          fillColor: activeUezd.fill || '#d8b184', fillOpacity: 0.42,
+          interactive: false, clickable: false
+        });
+        replaceLayer(highlightSlot, layer);
+        activeModernArea = activeUezd.modernArea || '';
+        if (shouldPan) fitRings([ring], 10);
+        return activeUezd.name;
+      }
+      replaceLayer(highlightSlot, null);
+    }
+    if (!activePlace) return '';
+    const lng = Number(activePlace.lon);
+    const lat = Number(activePlace.lat);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return '';
+
+    const year = Number(els.yearSlider.value);
+    let rings = [];
+    let style = null;
+    let label = '';
+    activeModernArea = '';
+
+    // Подсвечиваем только контуры, загруженные из файлов пользователя (E:\карта_4\карта_4\файлы аксиомы).
+    if (isArchiveYear(year)) {
+      for (const district of activeMapData().districts) {
+        const candidateRings = (district.rings || []).concat(district.ring ? [district.ring] : []);
+        const hitRing = candidateRings.find((ring) => ringContains(lng, lat, ring));
+        if (hitRing) {
+          rings = [hitRing];
+          style = { color: district.color, fillColor: district.fill };
+          label = district.name;
+          activeModernArea = district.modernArea || '';
+          break;
+        }
+      }
+    }
+
+    if (rings.length && style) {
+      if (!markerSlot.current) {
+        markerSlot.current = EvaMaps.marker([lng, lat], {
+          title: activePlace.name,
+          icon: {
+            url: PIN_URL,
+            size: [28, 35],
+            anchor: [14, 35],
+            popupAnchor: [0, -39]
+          },
+          keyboard: true
+        });
+        markerSlot.current.setPopup(EvaMaps.popup().setText(activePlace.name));
+        markerSlot.current.addTo(map);
+      }
+      const layer = EvaMaps.layerGroup(rings.map((ring) =>
+        EvaMaps.polygon([ring], {
+          color: style.color, weight: 3, opacity: 1,
+          fillColor: style.fillColor, fillOpacity: 0.3,
+          interactive: false, clickable: false
+        })
+      ));
+      replaceLayer(highlightSlot, layer);
+      if (shouldPan) fitRings(rings, 10);
+    } else {
+      // Точка вне загруженных контуров: не ставим маркер и не уводим карту.
+      if (markerSlot.current) {
+        markerSlot.current.remove();
+        markerSlot.current = null;
+      }
+      replaceLayer(highlightSlot, null);
+    }
+    return label;
+  }
+
+  function renderUezdLabels() {
+    const labels = [];
+    activeMapData().districts.forEach((district) => {
+      let position = district.label;
+      if (!position && district.ring && district.ring.length) {
+        position = uezdCentroid(district.ring);
+      }
+      if (!position && district.lines && district.lines.length) {
+        const line = district.lines.reduce((longest, current) => current.length > longest.length ? current : longest, []);
+        if (line.length) {
+          position = [
+            line.reduce((sum, point) => sum + point[0], 0) / line.length,
+            line.reduce((sum, point) => sum + point[1], 0) / line.length
+          ];
+        }
+      }
+      if (!position) return;
+      const icon = document.createElement('span');
+      icon.style.cssText = 'display:block;width:0;height:0;';
+      labels.push(EvaMaps.marker(position, {
+        icon: icon,
+        label: shortUezdName(district.name),
+        keyboard: false,
+        riseOnHover: false
+      }));
+    });
+    replaceLayer(labelSlot, EvaMaps.layerGroup(labels));
+  }
+
+  function showPlaceOnMap(place) {
+    clearSelection();
+    activePlace = place;
+    const label = renderSelection(true);
+    els.historyTitle.textContent = label ? `${place.name} — ${label}` : String(place.name);
+    return label;
+  }
+
+  const milestones = history.milestones;
+  const firstYear = milestones[0].year;
+  const lastYear = milestones[milestones.length - 1].year;
+  els.yearInput.min = String(firstYear);
+  els.yearSlider.min = String(firstYear);
+  els.yearSlider.max = String(lastYear);
+  els.yearInput.value = String(START_YEAR);
+  els.yearSlider.value = String(START_YEAR);
+  els.yearTicks.innerHTML = milestones.map((item) => `<span>${item.year}</span>`).join('');
+
+  const layersButton = document.querySelector('[data-tool="layers"]');
+  if (layersButton) {
+    layersButton.addEventListener('click', () => {
+      const legend = document.querySelector('.legend-card');
+      if (legend) legend.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  if (els.settingsButton && els.settingsPanel) {
+    els.settingsButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      els.settingsPanel.hidden = !els.settingsPanel.hidden;
+      els.settingsButton.setAttribute('aria-expanded', els.settingsPanel.hidden ? 'false' : 'true');
+    });
+    document.addEventListener('click', (event) => {
+      if (els.settingsPanel.hidden) return;
+      if (els.settingsPanel.contains(event.target) || event.target === els.settingsButton) return;
+      els.settingsPanel.hidden = true;
+      els.settingsButton.setAttribute('aria-expanded', 'false');
+    });
+  }
+  if (els.zoomPosition) {
+    els.zoomPosition.addEventListener('change', () => {
+      const lower = els.zoomPosition.value === 'lower';
+      document.body.classList.toggle('zoom-lower', lower);
+      document.body.classList.toggle('zoom-top', !lower);
+    });
+  }
+  if (els.showScale) {
+    els.showScale.addEventListener('change', () => {
+      document.body.classList.toggle('hide-scale', !els.showScale.checked);
+    });
+  }
+  if (els.showHistory) {
+    els.showHistory.addEventListener('change', () => {
+      els.historyCard.hidden = !els.showHistory.checked;
+    });
+  }
+
+  function nearestMilestone(year) {
+    let best = milestones[0];
+    milestones.forEach((item) => { if (item.year <= year) best = item; });
+    return best;
+  }
+
+  function renderHistory(year) {
+    const milestone = nearestMilestone(year);
+    const variant = mapForYear(year);
+    currentMap = variant;
+    els.yearValue.textContent = String(year);
+    els.yearTitle.textContent = milestone.title;
+
+    if (variant) {
+      const data = variant.data;
+      if (activeUezd && !data.districts.some((district) => district.name === activeUezd.name)) {
+        activeUezd = null;
+      }
+      renderUezdLabels();
+      const milestoneNote = /пока не загружена/i.test(milestone.note) ? '' : milestone.note;
+      els.yearNote.textContent = ('Показана карта «' + variant.name + '» (' + variant.from + '–' + variant.to + '). ' + milestoneNote).trim();
+      const layers = [];
+      data.districts.forEach((district) => {
+        if (district.ring && district.fill) {
+          layers.push(EvaMaps.polygon([district.ring], {
+            color: district.color, weight: 2, opacity: 0.95,
+            fillColor: district.fill, fillOpacity: 0.18,
+            interactive: false, clickable: false
+          }));
+        }
+        (district.lines || []).forEach((line) => {
+          layers.push(EvaMaps.polyline(line, {
+            color: district.color, weight: 3, opacity: 1,
+            interactive: false, clickable: false
+          }));
+        });
+      });
+      data.boundary.forEach((line) => {
+        layers.push(EvaMaps.polyline(line, {
+          color: '#000000', weight: 9, opacity: 1,
+          interactive: false, clickable: false
+        }));
+      });
+      (data.patches || []).forEach((patch) => {
+        const points = patch.points || patch.line || [];
+        if (points.length < 2) return;
+        if (patch.type === 'region' || patch.ring) {
+          layers.push(EvaMaps.polygon([points], {
+            color: patch.color || '#7d2f24', weight: 2, opacity: 1,
+            fillColor: patch.fill || '#d8b184', fillOpacity: 0.18,
+            interactive: false, clickable: false
+          }));
+        } else {
+          layers.push(EvaMaps.polyline(points, {
+            color: patch.color || '#7d2f24', weight: 4, opacity: 1,
+            interactive: false, clickable: false
+          }));
+        }
+      });
+      replaceLayer(historySlot, EvaMaps.layerGroup(layers));
+      map.fitBounds(data.view || defaultData.view, { maxZoom: 8, padding: [24, 24] });
+      redrawSlots();
+    } else {
+      replaceLayer(labelSlot, null);
+      els.yearNote.textContent = 'Карта за этот год пока не загружена; доступные диапазоны: ' + availableRanges() + '. ' + milestone.note;
+      replaceLayer(historySlot, null);
+    }
+
+    const label = renderSelection(false);
+    if (activePlace) {
+      els.historyTitle.textContent = label ? `${activePlace.name} — ${label}` : String(activePlace.name);
+    }
+  }
+
+  els.yearSlider.addEventListener('input', () => renderHistory(Number(els.yearSlider.value)));
+  els.closeHistory.addEventListener('click', () => els.historyCard.classList.add('is-collapsed'));
+  els.historyCard.addEventListener('dblclick', () => els.historyCard.classList.remove('is-collapsed'));
+
+  function showResult(html) {
+    els.resultBody.innerHTML = html;
+    els.resultCard.hidden = false;
+  }
+
+  function summaryLine(what, year) {
+    return `${year} г.`;
+  }
+
+  function showLocalResult(place, what, year) {
+    els.historyCard.classList.remove('is-collapsed');
+    els.yearSlider.value = String(Math.min(Math.max(year, firstYear), lastYear));
+    renderHistory(Number(els.yearSlider.value));
+    const areaLabel = showPlaceOnMap(place);
+    showResult(`
+      <span class="result-status result-status--ok">Найдено в справочнике: ${escapeHtml(place.region || 'Новгородская область')}</span>
+      <h3>${escapeHtml(place.name)}</h3>
+      <p>${escapeHtml(place.kind)}${areaLabel ? ` · ${escapeHtml(areaLabel)}` : ''}</p>
+      ${activeModernArea ? `<p class="result-meta">Современная область: <strong>${escapeHtml(activeModernArea)}</strong>.</p>`
+        : `<p class="result-meta">Не попадает в загруженные контуры (${escapeHtml(availableRanges())}) — карта не перемещается.</p>`}
+      <p class="result-meta">Обращайтесь в архив: <strong>${escapeHtml(activeModernArea || 'Новгородская область')}</strong>.</p>
+      <p class="result-meta">${summaryLine(what, year)}</p>
+    `);
+  }
+
+  function showUezdResult(district) {
+    clearSelection();
+    activeUezd = district;
+    const requestedYear = parseInt(els.yearInput.value, 10);
+    const requested = Number.isFinite(requestedYear) ? requestedYear : ARCHIVE_FROM;
+    const targetYear = mapForYear(requested) ? requested : (mapVariants[0] ? mapVariants[0].from : ARCHIVE_FROM);
+    els.yearInput.value = String(targetYear);
+    els.yearSlider.value = String(targetYear);
+    els.historyCard.classList.remove('is-collapsed');
+    renderHistory(targetYear);
+    fitRings([district.ring], 10);
+    els.historyTitle.textContent = district.name;
+    activeModernArea = district.modernArea || '';
+    showResult(`
+      <span class="result-status result-status--ok">Уезд из файлов ${currentMap ? currentMap.from + '–' + currentMap.to : ARCHIVE_FROM + '–' + ARCHIVE_TO} годов</span>
+      <h3>${escapeHtml(district.name)}</h3>
+      <p>\u041a\u043e\u043d\u0442\u0443\u0440 \u043d\u0430\u0440\u0438\u0441\u043e\u0432\u0430\u043d \u043f\u043e \u0432\u0430\u0448\u0438\u043c \u0444\u0430\u0439\u043b\u0430\u043c; \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u0443\u0435\u0437\u0434 \u043f\u043e\u0434\u0441\u0432\u0435\u0447\u0435\u043d.</p>
+      <p class="result-meta">\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c \u0434\u043b\u044f \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u044f: <strong>${escapeHtml(district.modernArea || '\u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')}</strong>.</p>
+      <p class="result-meta">\u0412\u0441\u0435 10 \u0443\u0435\u0437\u0434\u043e\u0432 \u0438 \u0438\u0445 \u043f\u043e\u0434\u043f\u0438\u0441\u0438 \u0432\u0438\u0434\u043d\u044b \u043d\u0430 \u043a\u0430\u0440\u0442\u0435. \u0413\u043e\u0440\u043e\u0434 \u0432\u043d\u0435 \u0441\u0442\u0430\u0440\u044b\u0445 \u043a\u043e\u043d\u0442\u0443\u0440\u043e\u0432 \u043d\u0435 \u043f\u043e\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f.</p>
+      <p class="result-meta">${summaryLine('\u0443\u0435\u0437\u0434', targetYear)}</p>
+    `);
+  }
+
+  function addressParts(item) {
+    const address = item.address || {};
+    const state = address.state || address.region || 'не указан';
+    const county = address.county || address.state_district || address.city || address.town || '';
+    return { state, county };
+  }
+
+  function placeName(item) {
+    return item.name || (item.address && (item.address.city || item.address.town || item.address.village)) || item.display_name.split(',')[0];
+  }
+
+  let searchSerial = 0;
+
+  function renderExternalCandidates(items, what, year) {
+    const list = items.map((item, index) => {
+      const { state, county } = addressParts(item);
+      return `<button class="candidate${index === 0 ? ' is-active' : ''}" type="button" data-index="${index}">
+        ${escapeHtml(placeName(item))} — ${escapeHtml(state)}${county ? ', ' + escapeHtml(county) : ''}
+      </button>`;
+    }).join('');
+    els.resultBody.innerHTML += `<div><p class="result-meta">Другие варианты:</p>${list}</div>`;
+    els.resultBody.querySelectorAll('.candidate').forEach((button) => {
+      button.addEventListener('click', () => {
+        els.resultBody.querySelectorAll('.candidate').forEach((b) => b.classList.remove('is-active'));
+        button.classList.add('is-active');
+        showExternalResult(items[Number(button.dataset.index)], what, year);
+      });
+    });
+  }
+
+  function showExternalResult(item, what, year) {
+    const { state, county } = addressParts(item);
+    const inside = /\u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c/i.test(state);
+    const name = placeName(item);
+    els.historyCard.classList.remove('is-collapsed');
+
+    let historicLabel = '';
+    if (Number.isFinite(Number(item.lon)) && Number.isFinite(Number(item.lat))) {
+      historicLabel = showPlaceOnMap({
+        name: name,
+        kind: '\u043d\u0430\u0441\u0435\u043b\u0451\u043d\u043d\u044b\u0439 \u043f\u0443\u043d\u043a\u0442',
+        district: county,
+        lon: Number(item.lon),
+        lat: Number(item.lat)
+      });
+    } else {
+      clearSelection();
+      els.historyTitle.textContent = `${name} \u2014 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u044b \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u044b`;
+    }
+
+    const hasCoords = Number.isFinite(Number(item.lon)) && Number.isFinite(Number(item.lat));
+    const historicLine = historicLabel
+      ? `<p class="result-meta">Исторический уезд: <strong>${escapeHtml(historicLabel)}</strong>${activeModernArea ? ` (ныне ${escapeHtml(activeModernArea)})` : ''}.</p>`
+      : hasCoords ? `<p class="result-meta">Точка не попадает ни в один контур ${currentMap ? currentMap.from + '–' + currentMap.to : ARCHIVE_FROM + '–' + ARCHIVE_TO} годов из файлов — карта не перемещается, маркер не ставится.</p>` : '';
+
+    if (inside) {
+      showResult(`
+        <span class="result-status result-status--ok">\u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c</span>
+        <h3>${escapeHtml(name)}</h3>
+        <p class="result-meta">${escapeHtml(item.display_name)}</p>
+        ${historicLine}
+        <p>\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432 \u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u043e\u0439 \u043e\u0431\u043b\u0430\u0441\u0442\u0438.</p>
+        <p class="result-meta">${summaryLine(what, year)}</p>
+      `);
+      return;
+    }
+
+    showResult(`
+      <span class="result-status result-status--warn">\u0412\u043d\u0435 \u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u043e\u0439 \u043e\u0431\u043b\u0430\u0441\u0442\u0438</span>
+      <h3>${escapeHtml(name)}</h3>
+      <p class="result-meta">${escapeHtml(item.display_name)}</p>
+      <p><strong>\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u0440\u0435\u0433\u0438\u043e\u043d:</strong> ${escapeHtml(state)}${county ? ' \xb7 ' + escapeHtml(county) : ''}.</p>
+      ${historicLine}
+      <p>\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432: <strong>${escapeHtml(state)}</strong>${county ? `, \u0443\u0442\u043e\u0447\u043d\u0438\u0442\u0435 ${escapeHtml(county)}` : ''}.</p>
+      <p class="result-meta">${summaryLine(what, year)}</p>
+    `);
+  }
+
+  function showNotFound(place) {
+    showResult(`
+      <span class="result-status result-status--muted">Не найдено</span>
+      <h3>${escapeHtml(place)}</h3>
+      <p>Место нет ни во встроенном списке Новгородской области, ни в онлайн-справочнике. Проверьте написание или уточните регион вручную.</p>
+    `);
+  }
+
+  function showNetworkError() {
+    showResult(`
+      <span class="result-status result-status--muted">Онлайн-проверка недоступна</span>
+      <h3>Не удалось получить регион</h3>
+      <p>Сервис Nominatim не ответил. Проверьте подключение или уточните регион вручную.</p>
+    `);
+  }
+
+  async function geocodePlace(placeNameText, what, year) {
+    const serial = ++searchSerial;
+    showResult('<span class="result-status result-status--muted">Проверка</span><p>Ищем современный регион через онлайн-справочник…</p>');
+    const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({
+      format: 'jsonv2',
+      limit: '5',
+      acceptLanguage: 'ru',
+      addressdetails: '1',
+      countrycodes: 'ru',
+      q: placeNameText
+    });
+    try {
+      const response = await fetch(url, { headers: { 'Accept-Language': 'ru' } });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const items = await response.json();
+      if (serial !== searchSerial) return;
+      if (!items.length) {
+        showNotFound(placeNameText);
+        return;
+      }
+      showExternalResult(items[0], what, year);
+      if (items.length > 1) renderExternalCandidates(items, what, year);
+    } catch (error) {
+      if (serial === searchSerial) showNetworkError();
+    }
+  }
+
+  let suggestionItems = [];
+  let activeIndex = 0;
+
+  function hideSuggestions() {
+    els.suggestions.hidden = true;
+    els.placeInput.setAttribute('aria-expanded', 'false');
+  }
+
+  function highlightName(name, query) {
+    const index = normalize(name).indexOf(normalize(query));
+    if (index < 0) return escapeHtml(name);
+    return escapeHtml(name.slice(0, index)) + '<mark>' + escapeHtml(name.slice(index, index + query.length)) + '</mark>' + escapeHtml(name.slice(index + query.length));
+  }
+
+  function updateSuggestions() {
+    const query = normalize(els.placeInput.value);
+    if (query.length < 2) {
+      suggestionItems = [];
+      hideSuggestions();
+      return;
+    }
+
+    const placeExact = [], placeStarts = [], placeContains = [];
+    for (const place of settlements) {
+      const name = normalize(place.name);
+      if (name === query) placeExact.push(place);
+      else if (name.startsWith(query)) placeStarts.push(place);
+      else if (name.indexOf(query) !== -1) placeContains.push(place);
+      if (placeExact.length + placeStarts.length + placeContains.length > 60) break;
+    }
+
+    const uezdExact = [], uezdStarts = [], uezdContains = [];
+    for (const district of activeMapData().districts) {
+      const full = normalize(district.name);
+      const short = normalize(shortUezdName(district.name));
+      if (full === query || short === query) uezdExact.push(district);
+      else if (full.startsWith(query) || short.startsWith(query)) uezdStarts.push(district);
+      else if (full.indexOf(query) !== -1 || short.indexOf(query) !== -1) uezdContains.push(district);
+    }
+
+    const item = (type, value) => type === 'uezd' ? { type: 'uezd', district: value } : { type: 'place', place: value };
+    suggestionItems = []
+      .concat(placeExact.map((v) => item('place', v)), uezdExact.map((v) => item('uezd', v)))
+      .concat(placeStarts.map((v) => item('place', v)), uezdStarts.map((v) => item('uezd', v)))
+      .concat(placeContains.map((v) => item('place', v)), uezdContains.map((v) => item('uezd', v)))
+      .slice(0, 12);
+    activeIndex = 0;
+
+    if (!suggestionItems.length) {
+      els.suggestions.innerHTML = `<button class="suggestion suggestion--online" type="button" data-online="1">
+        <strong>${escapeHtml(els.placeInput.value.trim())}</strong>
+        <small>\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d \u043f\u043e \u0441\u0442\u0430\u0440\u044b\u043c \u0433\u0440\u0430\u043d\u0438\u0446\u0430\u043c</small>
+      </button>`;
+      els.suggestions.hidden = false;
+      return;
+    }
+
+    els.suggestions.innerHTML = suggestionItems.map((entry, index) => {
+      const label = entry.type === 'uezd' ? entry.district.name : entry.place.name;
+      const detail = entry.type === 'uezd'
+        ? `\u0423\u0435\u0437\u0434 ${entry.district.yearFrom || 1789}\u2013${entry.district.yearTo || 1919} \u00b7 ${entry.district.modernArea || '\u043e\u0431\u043b\u0430\u0441\u0442\u044c \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430'}`
+        : `${escapeHtml(entry.place.kind)} \u00b7 ${escapeHtml(entry.place.district)}${entry.place.region ? ' \u00b7 ' + escapeHtml(entry.place.region) : ''}`;
+      return `<button class="suggestion${entry.type === 'uezd' ? ' suggestion--uezd' : ''}${index === activeIndex ? ' is-active' : ''}" type="button" role="option" data-index="${index}">
+        <strong>${highlightName(label, els.placeInput.value)}</strong>
+        <small>${detail}</small>
+      </button>`;
+    }).join('');
+    els.suggestions.hidden = false;
+    els.placeInput.setAttribute('aria-expanded', 'true');
+  }
+
+  function chooseSuggestion(index) {
+    const entry = suggestionItems[index];
+    if (!entry) return;
+    if (entry.type === 'uezd') {
+      els.placeInput.value = entry.district.name;
+      hideSuggestions();
+      showUezdResult(entry.district);
+      return;
+    }
+    const place = entry.place;
+    els.placeInput.value = place.name;
+    hideSuggestions();
+    showLocalResult(place, '', Number(els.yearInput.value) || START_YEAR);
+  }
+
+  els.placeInput.addEventListener('input', updateSuggestions);
+  els.placeInput.addEventListener('keydown', (event) => {
+    if (els.suggestions.hidden) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (suggestionItems.length) activeIndex = Math.min(activeIndex + 1, suggestionItems.length - 1);
+      updateSuggestions();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      activeIndex = Math.max(activeIndex - 1, 0);
+      updateSuggestions();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!suggestionItems.length) {
+        hideSuggestions();
+        const queryText = els.placeInput.value.trim();
+        if (queryText) geocodePlace(queryText, '', Number(els.yearInput.value) || START_YEAR);
+      } else {
+        chooseSuggestion(activeIndex);
+      }
+    } else if (event.key === 'Escape') {
+      hideSuggestions();
+    }
+  });
+  els.suggestions.addEventListener('click', (event) => {
+    const button = event.target.closest('.suggestion');
+    if (!button) return;
+    if (button.dataset.online) {
+      hideSuggestions();
+      const queryText = els.placeInput.value.trim();
+      if (queryText) geocodePlace(queryText, '', Number(els.yearInput.value) || START_YEAR);
+      return;
+    }
+    chooseSuggestion(Number(button.dataset.index));
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.search-wrap')) hideSuggestions();
+  });
+
+  els.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    hideSuggestions();
+    const placeText = els.placeInput.value.trim();
+    let year = parseInt(els.yearInput.value, 10);
+    if (!Number.isFinite(year) || year < firstYear || year > CURRENT_YEAR) year = START_YEAR;
+    els.yearInput.value = String(year);
+    const what = '';
+    if (!placeText) {
+      showResult('<span class="result-status result-status--muted">Нужно место</span><p>Укажите город, посёлок или деревню.</p>');
+      return;
+    }
+    const normalized = normalize(placeText);
+    const local = settlements.find((place) => normalize(place.name) === normalized);
+    if (local) {
+      showLocalResult(local, what, year);
+      return;
+    }
+    const uezd = matchesUezd(placeText);
+    if (uezd) {
+      showUezdResult(uezd);
+      return;
+    }
+    geocodePlace(placeText, what, year);
+  });
+
+  function openLogin() {
+    els.loginModal.hidden = false;
+    els.loginMessage.textContent = 'Введите пароль сотрудника.';
+  }
+  function closeLogin() { els.loginModal.hidden = true; }
+
+  els.loginButton.addEventListener('click', openLogin);
+  document.querySelectorAll('[data-close-login]').forEach((node) => node.addEventListener('click', closeLogin));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.loginModal.hidden) closeLogin();
+  });
+  els.loginForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (els.loginPass.value === 'admin') {
+      try { localStorage.setItem('novgorod_map_admin_auth', '1'); } catch (error) { /* file:// */ }
+      document.querySelectorAll('.admin-nav-link').forEach((node) => { node.hidden = false; });
+      els.loginMessage.textContent = 'Вход выполнен.';
+      els.staffPanel.hidden = false;
+      closeLogin();
+    } else {
+      els.loginMessage.textContent = 'Неверный пароль.';
+    }
+  });
+
+  renderHistory(START_YEAR);
+})();

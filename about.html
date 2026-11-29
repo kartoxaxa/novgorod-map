@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>О проекте — ГИС Атлас Великого Новгорода</title>
+  <link rel="stylesheet" href="css/style.css?v=33">
+  <style>
+    .about-lead { padding: 62px 7vw 26px; }
+    .about-lead .section-head { max-width: 760px; margin: 0; }
+    .about-lead h1 { font-size: 44px; }
+    .about-lead p { font-size: 15px; line-height: 1.75; }
+    .about-timeline { display: grid; gap: 12px; margin-top: 8px; }
+    .about-period {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 18px;
+      align-items: baseline;
+      padding: 16px 18px;
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .about-period strong { color: var(--red); font-family: var(--serif); font-size: 19px; font-weight: 400; }
+    .about-period span { color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+    .about-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .about-note { margin-top: 18px; padding: 16px 18px; border-left: 3px solid var(--accent); background: var(--paper-2); color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 760px) {
+      .about-lead h1 { font-size: 34px; }
+      .about-period { grid-template-columns: 1fr; gap: 6px; }
+      .about-sources { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="index.html" aria-label="На главную">
+      <span class="logo-mark" aria-hidden="true">Н</span>
+      <span class="logo-text"><strong>ГИС Атлас</strong><span>Великого Новгорода</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="map.html">Карта</a>
+      <a class="is-active" href="about.html" aria-current="page">О проекте</a>
+      <a href="contacts.html">Контакты</a>
+      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
+    </nav>
+    <a class="header-action" href="map.html">Открыть карту</a>
+  </header>
+
+  <main>
+    <section class="about-lead">
+      <div class="section-head">
+        <span class="kicker">О проекте</span>
+        <h1>Атлас исторических границ Великого Новгорода</h1>
+        <p>
+          ГИС Атлас собирает в одном месте старые карты, границы уездов и сведения о населённых пунктах.
+          Сайт позволяет посмотреть карту за нужный год, найти уезд или деревню и сравнить их положение
+          с современной подложкой.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:20px;">
+      <div class="section-head">
+        <span class="kicker">Что уже работает</span>
+        <h2>Возможности атласа</h2>
+        <p>Основу проекта составляют собственные контуры, загруженные из архивных файлов.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="num">01</span>
+          <h3>Карта 1789–1919</h3>
+          <p>Десять уездов Новгородского наместничества и линии границ показываются одними контурами для всего периода.</p>
+          <a href="map.html">Открыть карту →</a>
+        </article>
+        <article class="feature-card">
+          <span class="num">02</span>
+          <h3>Поиск по местам</h3>
+          <p>Поиск ищет уезд или населённый пункт строго внутри загруженных контуров. Точки вне старых границ не подсвечиваются.</p>
+          <a href="map.html">Попробовать поиск →</a>
+        </article>
+        <article class="feature-card">
+          <span class="num">03</span>
+          <h3>Редактор карт</h3>
+          <p>Сотрудник архива может править точки границ мышью, создавать слои и сохранять несколько карт прямо в сайте.</p>
+          <a href="admin.html">Войти в редактор →</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" style="background:var(--paper-2);">
+      <div class="section-head">
+        <span class="kicker">Хронология</span>
+        <h2>Какой год что показывает</h2>
+        <p>Не для каждого года есть готовая карта. Там, где данных нет, показывается пояснение.</p>
+      </div>
+      <div class="about-timeline">
+        <div class="about-period">
+          <strong>1785</strong>
+          <span>Пока заглушка: доступен фрагмент из файлов «область», но полноценного уездного деления ещё нет.</span>
+        </div>
+        <div class="about-period">
+          <strong>1789–1919</strong>
+          <span>Основная карта сайта. Контуры десяти уездов и границы из файлов MapInfo показываются без изменений для всего диапазона. Если сохранены карты и для других периодов, сайт переключается между ними по выбранному году.</span>
+        </div>
+        <div class="about-period">
+          <strong>1919–1926</strong>
+          <span> Загружена граница из файла координат: 1368 точек переведены из метров Web Mercator в долготу и широту. Контур показывается для всего периода 1919–1926.</span>
+        </div>
+      </div>
+      <div class="about-note">
+        Подложка используется только для ориентировки: © OpenStreetMap · © EvaMaps.
+        Исторические границы берутся из загруженных файлов, а не из современных округов.
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <span class="kicker">Источники и хранение</span>
+        <h2>Откуда берутся данные</h2>
+        <p>Карты не привязаны к локальному диску пользователя: сохранённые копии хранятся в браузере самого сайта.</p>
+      </div>
+      <div class="about-sources">
+        <article class="card">
+          <h2>Архивные файлы</h2>
+          <p>Геометрия уездов собрана из файлов MapInfo: точки переводятся в широту и долготу и сохраняются в формате сайта. Оригинальные координаты остаются в архиве.</p>
+        </article>
+        <article class="card">
+          <h2>Современная подложка</h2>
+          <p>Карта EvaMaps служит фоном. Поверх неё рисуются только контуры из архивных файлов, без подмены современными границами.</p>
+        </article>
+        <article class="card">
+          <h2>Хранилище карт</h2>
+          <p>В редакторе есть раздел «Карты»: можно сохранить текущую карту под названием, открыть любую копию для правки, сделать её активной или удалить.</p>
+        </article>
+        <article class="card">
+          <h2>Доступ сотрудникам</h2>
+          <p>Вход в редактор выполняется демо-паролем, и после входа ссылка «Редактировать карту» остаётся в шапке на всех страницах до выхода.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" style="background:var(--ink);color:#fff;">
+      <div class="section-head">
+        <span class="kicker" style="color:var(--sand);">Далее</span>
+        <h2 style="color:#fff;">Что планируется</h2>
+        <p style="color:#d8c3b2;">Граница 1919–1926 годов уже подключена. Следующий этап — добавить к ней уездное деление и подписи из архивных источников.</p>
+      </div>
+      <a class="btn btn--outline" href="map.html">Вернуться к карте</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Подложка: © OpenStreetMap · © EvaMaps. Границы и пункты: © OpenStreetMap contributors (ODbL).</span>
+    <nav aria-label="Ссылки подвала">
+      <a href="map.html">Карта</a>
+      <a href="about.html">О проекте</a>
+      <a href="contacts.html">Контакты</a>
+      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
+    </nav>
+    <span>© ГИС Атлас Великого Новгорода</span>
+  </footer>
+
+  <script src="js/admin-nav.js?v=3"></script>
+  <script>
+    (function () {
+      try {
+        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
+        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
+      } catch (error) { /* ignore */ }
+    })();
+  </script>
+</body>
+</html>

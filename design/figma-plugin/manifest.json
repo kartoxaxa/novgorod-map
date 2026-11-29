@@ -1,0 +1,8 @@
+{
+  "name": "Novgorod Map — Design Tokens",
+  "id": "novgorod-map-design-tokens",
+  "apiVersion": "1.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "description": "Создаёт цветовые переменные и текстовые стили по токенам сайта."
+}

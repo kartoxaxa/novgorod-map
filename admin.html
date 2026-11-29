@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Админ карт — ГИС Атлас Великого Новгорода</title>
+  <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
+  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/admin.css?v=9">
+</head>
+<body class="page-admin">
+  <header class="site-header">
+    <a class="logo" href="index.html" aria-label="На главную">
+      <span class="logo-mark" aria-hidden="true">Н</span>
+      <span class="logo-text"><strong>ГИС Атлас</strong><span>Редактор карт</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="map.html">Карта</a>
+      <a href="about.html">О проекте</a>
+      <a href="contacts.html">Контакты</a>
+      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
+    </nav>
+    <button id="adminLogout" class="header-action" type="button" hidden>Выйти</button>
+  </header>
+
+  <main id="loginView" class="admin-login">
+    <form id="adminLoginForm" class="admin-login-card">
+      <h1>Редактор карт</h1>
+      <p>Вход для сотрудника архива. Пароль можно поменять в <code>js/admin.js</code>.</p>
+      <label class="field" for="adminPassword">
+        <span>Пароль</span>
+        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Пароль">
+      </label>
+      <button class="btn btn--dark btn--block" type="submit">Войти</button>
+      <p id="adminLoginMessage" class="admin-message"></p>
+    </form>
+  </main>
+
+  <main id="workspace" class="admin-workspace" hidden>
+    <div class="admin-toolbar">
+      <label class="field" for="folderInput" style="display:flex;align-items:center;gap:6px;">
+        <span>Папка с файлами</span>
+        <input id="folderInput" type="file" webkitdirectory directory multiple>
+      </label>
+      <button id="newMapBtn" type="button">Создать новую карту</button>
+      <button id="savedMapsBtn" type="button">Карты</button>
+      <span class="spacer"></span>
+      <button id="saveSiteBtn" class="primary" type="button">Сохранить на сайте</button>
+      <button id="resetSiteBtn" type="button">Вернуть исходную карту</button>
+      <button id="validateBtn" type="button">Проверить</button>
+    </div>
+
+    <div class="admin-grid">
+      <aside class="admin-sidebar">
+        <section class="admin-card">
+          <h2>Слои</h2>
+          <div id="layerList" class="layer-list"></div>
+          <button id="addLayerBottomBtn" type="button">+ Добавить слой</button>
+        </section>
+
+        <section id="layerEditor" class="admin-card" hidden>
+          <h2>Свойства слоя</h2>
+          <div class="field-grid">
+            <label class="wide"><span>Название</span><input id="layerName" type="text"></label>
+            <label><span>Роль</span>
+              <select id="layerRole">
+                <option value="boundary">Граница (чёрная)</option>
+                <option value="uezd">Уезд (заливка)</option>
+                <option value="patch">Правки пользователя</option>
+                <option value="ignored">Не показывать</option>
+              </select>
+            </label>
+            <label><span>Подпись на карте</span><input id="layerShortName" type="text"></label>
+            <label><span>Год от</span><input id="layerYearFrom" type="number" min="1700" max="2100" step="1"></label>
+            <label><span>Год до</span><input id="layerYearTo" type="number" min="1700" max="2100" step="1"></label>
+            <label class="wide"><span>Современная область</span><input id="layerModernArea" type="text" placeholder="Вологодская область"></label>
+            <label><span>Цвет линии</span><input id="layerColor" type="color" value="#a63e30"></label>
+            <label><span>Заливка</span><input id="layerFill" type="color" value="#d8b184"></label>
+          </div>
+          <div class="admin-actions">
+            <button id="deleteLayerBtn" type="button">Удалить слой</button>
+          </div>
+        </section>
+      </aside>
+
+      <div id="sidebarSplitter" class="splitter splitter--vertical" role="separator" aria-label="Изменить ширину панели слоёв" title="Изменить ширину панели слоёв"></div>
+
+      <section class="admin-main">
+        <div class="edit-toolbar">
+          <button id="mouseEditBtn" type="button">Редактировать мышью</button>
+          <button id="addPointModeBtn" type="button" disabled>Добавлять точки кликом</button>
+          <button id="deleteVertexBtn" type="button" disabled>Удалить вершину (Delete)</button>
+          <button id="snapBtn" type="button" class="is-active">Привязка к точкам</button>
+          <button id="selectPointsBtn" type="button">Создать линию по точкам</button>
+          <button id="deleteLineBtn" type="button">Удалить линию по точкам</button>
+          <button id="moveAllBtn" type="button">Переместить все</button>
+          <button id="pointsToggleBtn" type="button">Точки фигуры</button>
+          <button id="editAllBtn" type="button">Все точки слоя</button>
+          <span id="mouseHint" class="edit-hint">Перетаскивание точек доступно после включения режима.</span>
+        </div>
+        <div class="map-pane">
+          <div id="previewMap" aria-label="Предпросмотр карты"></div>
+        </div>
+
+        <div id="mapSplitter" class="splitter splitter--horizontal" role="separator" aria-label="Изменить высоту карты" title="Изменить высоту карты"></div>
+
+        <div class="lower-pane">
+          <section id="pointsPanel" class="admin-card" hidden>
+            <h2>Точки фигуры</h2>
+            <div class="shape-toolbar">
+              <select id="shapeSelect" aria-label="Фигура"></select>
+              <button id="deleteShapeBtn" type="button">Удалить фигуру</button>
+            </div>
+            <textarea id="pointsText" spellcheck="false" placeholder="Каждая строка: долгота широта. Пустая строка — новая фигура&#10;38.64101 59.37909"></textarea>
+            <div class="admin-actions">
+              <button id="applyPointsBtn" class="primary" type="button">Заменить точки фигуры</button>
+              <button id="appendPointsBtn" type="button">Добавить точки в конец</button>
+            </div>
+          </section>
+
+          <section class="admin-card validation-card">
+            <h2>Проверка слоёв</h2>
+            <ul id="validationList"><li class="validation-ok">Нажмите «Проверить».</li></ul>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastClose" class="icon-button" type="button" aria-label="Закрыть уведомление">×</button>
+  </div>
+
+  <div id="leaveModal" class="modal admin-modal" hidden>
+    <div class="modal-backdrop" data-close-leave></div>
+    <div class="modal-card">
+      <button class="icon-button modal-close" type="button" data-close-leave aria-label="Закрыть">×</button>
+      <h2>Несохранённые изменения</h2>
+      <p>Вы переходите на другую страницу. Сохранить данные перед уходом?</p>
+      <div class="admin-actions">
+        <button id="leaveSaveBtn" class="primary" type="button">Сохранить и перейти</button>
+        <button id="leaveDiscardBtn" type="button">Выйти без сохранения</button>
+        <button id="leaveCancelBtn" type="button">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mapsModal" class="modal admin-modal" hidden>
+    <div class="modal-backdrop" data-close-maps></div>
+    <div class="modal-card maps-modal-card">
+      <button class="icon-button modal-close" type="button" data-close-maps aria-label="Закрыть">×</button>
+      <h2>Карты сайта</h2>
+      <p>Карты хранятся в самом сайте и не зависят от папки на диске. «Создать новую карту» — пустая карта на заданные года: загрузите для неё файлы и редактируйте. «Сохранить текущую как новую» — отдельная копия уже отредактированных контуров. «Сохранить текущую карту» обновляет открытую карту, не подменяя её другой.</p>
+      <label class="field" for="mapsName">
+        <span>Название карты</span>
+        <input id="mapsName" type="text" placeholder="Например, Карта 1785–1788">
+      </label>
+      <div class="field-grid">
+        <label class="field" for="mapYearFrom">
+          <span>Год от</span>
+          <input id="mapYearFrom" type="number" min="1700" max="2100" step="1" value="1789">
+        </label>
+        <label class="field" for="mapYearTo">
+          <span>Год до</span>
+          <input id="mapYearTo" type="number" min="1700" max="2100" step="1" value="1919">
+        </label>
+      </div>
+      <div class="admin-actions">
+        <button id="createMapBtn" class="primary" type="button">Создать новую карту</button>
+        <button id="saveAsNewBtn" type="button">Сохранить текущую как новую</button>
+        <button id="saveAsBtn" type="button">Сохранить текущую карту</button>
+      </div>
+      <div id="mapsList" class="saved-map-list"></div>
+      <div class="admin-actions">
+        <button id="closeMapsBtn" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://evamaps.ru/sdk/1/evamaps.js"></script>
+  <script src="data/archive-1789.js?v=33"></script>
+  <script src="data/archive-1919.js?v=4"></script>
+  <script src="js/admin.js?v=44"></script>
+  <script src="js/admin-nav.js?v=3"></script>
+  <script>
+    (function () {
+      try {
+        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
+        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
+      } catch (error) { /* ignore */ }
+    })();
+  </script>
+</body>
+</html>

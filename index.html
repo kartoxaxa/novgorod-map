@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ГИС Атлас Великого Новгорода</title>
+  <link rel="stylesheet" href="css/style.css?v=33">
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="index.html" aria-label="На главную">
+      <span class="logo-mark" aria-hidden="true">Н</span>
+      <span class="logo-text"><strong>ГИС Атлас</strong><span>Великого Новгорода</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="map.html">Карта</a>
+      <a href="about.html">О проекте</a>
+      <a href="contacts.html">Контакты</a>
+      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
+    </nav>
+    <a class="header-action" href="map.html">Открыть атлас</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="hero-kicker">История · География · Развитие</p>
+        <h1>ГИС Атлас<br><em>Великого Новгорода</em></h1>
+        <p class="hero-lead">Интерактивная карта города с историческими и современными данными. Исследуйте границы уездов, находите города и смотрите, как менялась территория края.</p>
+        <div class="hero-actions">
+          <a class="btn btn--primary" href="map.html">Перейти к карте</a>
+          <a class="btn btn--outline" href="about.html">Узнать больше</a>
+        </div>
+        <div class="hero-stats">
+          <div><strong>1789</strong><span>стартовый год</span></div>
+          <div><strong>3</strong><span>уезда в архиве</span></div>
+          <div><strong>9</strong><span>линий границы</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <svg viewBox="0 0 600 460" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="land" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5a211b" stop-opacity=".75"/>
+              <stop offset="1" stop-color="#2a110e" stop-opacity=".95"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="460" fill="url(#land)"/>
+          <g fill="none" stroke="#e0b78d" stroke-opacity=".35" stroke-width="1.4">
+            <path d="M40 90 C120 40 210 60 270 120 S410 220 560 150"/>
+            <path d="M20 150 C110 100 210 120 280 180 S430 280 590 210"/>
+            <path d="M10 220 C100 170 220 190 300 250 S450 350 600 280"/>
+            <path d="M0 300 C120 250 230 270 320 330 S480 420 610 350"/>
+            <path d="M60 380 C160 330 260 350 350 400 S500 470 600 420"/>
+          </g>
+          <g fill="none" stroke="#d8b184" stroke-width="2.4" stroke-linejoin="round">
+            <path d="M150 140 L260 110 L340 170 L420 150 L470 230 L400 300 L310 280 L230 330 L170 250 Z"/>
+          </g>
+          <g fill="#c45542">
+            <circle cx="260" cy="110" r="5"/>
+            <circle cx="420" cy="150" r="5"/>
+            <circle cx="310" cy="280" r="5"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <p class="kicker">Что внутри</p>
+        <h2>Архив, который можно исследовать</h2>
+        <p>Три направления объединены в одном атласе: источники, территория и люди.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="num">01</span>
+          <h3>Исторические контуры</h3>
+          <p>Границы построены по исходным файлам MapInfo: без приблизительных линий и случайных контуров.</p>
+          <a href="map.html">Открыть карту →</a>
+        </article>
+        <article class="feature-card">
+          <span class="num">02</span>
+          <h3>Поиск места</h3>
+          <p>Введите город или деревню — атлас поставит маркер и подсветит уезд либо район.</p>
+          <a href="map.html">Открыть поиск →</a>
+        </article>
+        <article class="feature-card">
+          <span class="num">03</span>
+          <h3>Хронология границ</h3>
+          <p>Шкала лет помогает сравнивать административные изменения и видеть, как менялась территория.</p>
+          <a href="about.html">О проекте →</a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Подложка: © OpenStreetMap · © EvaMaps</span>
+    <nav aria-label="Ссылки подвала">
+      <a href="map.html">Карта</a>
+      <a href="about.html">О проекте</a>
+      <a href="contacts.html">Контакты</a>
+      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
+    </nav>
+    <span>© ГИС Атлас Великого Новгорода</span>
+  </footer>
+  <script src="js/admin-nav.js?v=3"></script>
+  <script>
+    (function () {
+      try {
+        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
+        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
+      } catch (error) { /* ignore */ }
+    })();
+  </script>
+</body>
+</html>

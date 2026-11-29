@@ -1,0 +1,18 @@
+# Python artifacts
+__pycache__/
+*.pyc
+tools/.cache/
+
+# Large source rasters and generated previews (do not push to GitHub)
+source-maps/*.tif
+source-maps/preview/
+
+# Temporary test artifacts
+__test_*/
+*.tmp
+
+# OS / editor files
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
