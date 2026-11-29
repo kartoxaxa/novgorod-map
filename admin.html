@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://evamaps.ru; style-src 'self' 'unsafe-inline' https://evamaps.ru; img-src 'self' data: blob: https:; connect-src 'self' https://evamaps.ru https://api.evamaps.ru https://tiles.evamaps.ru https://nominatim.openstreetmap.org; font-src 'self' https://evamaps.ru data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <title>Админ карт — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
   <link rel="stylesheet" href="css/style.css?v=33">
@@ -26,7 +28,7 @@
   <main id="loginView" class="admin-login">
     <form id="adminLoginForm" class="admin-login-card">
       <h1>Редактор карт</h1>
-      <p>Вход для сотрудника архива. Пароль можно поменять в <code>js/admin.js</code>.</p>
+      <p>Демо-вход для сотрудника архива. Эта проверка не является реальной защитой — для защиты редактора включите пароль на уровне хостинга.</p>
       <label class="field" for="adminPassword">
         <span>Пароль</span>
         <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Пароль">
@@ -181,15 +183,7 @@
   <script src="https://evamaps.ru/sdk/1/evamaps.js"></script>
   <script src="data/archive-1789.js?v=33"></script>
   <script src="data/archive-1919.js?v=4"></script>
-  <script src="js/admin.js?v=44"></script>
+  <script src="js/admin.js?v=45"></script>
   <script src="js/admin-nav.js?v=3"></script>
-  <script>
-    (function () {
-      try {
-        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
-        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
-      } catch (error) { /* ignore */ }
-    })();
-  </script>
 </body>
 </html>

@@ -7,8 +7,31 @@
   const PUBLISHED_KEY = 'novgorod_map_published_1789';
   const MAPS_KEY = 'novgorod_map_saved_maps_v1';
 
+  function isFiniteNumber(value) {
+    return Number.isFinite(Number(value));
+  }
+
+  function isValidLine(line) {
+    return Array.isArray(line) && line.length >= 2 && line.every((point) =>
+      Array.isArray(point) && point.length >= 2 && isFiniteNumber(point[0]) && isFiniteNumber(point[1]));
+  }
+
+  function isValidBounds(value) {
+    return Array.isArray(value) && value.length === 4 && value.every(isFiniteNumber);
+  }
+
+  function safeYear(value, fallback) {
+    const year = Number(value);
+    return Number.isFinite(year) ? Math.trunc(year) : fallback;
+  }
+
   function isValidMapData(data) {
-    return !!(data && Array.isArray(data.districts) && Array.isArray(data.boundary));
+    if (!data || typeof data !== 'object' || !Array.isArray(data.districts) || !Array.isArray(data.boundary)) return false;
+    const districtsOk = data.districts.every((district) => district && typeof district === 'object' &&
+      typeof district.name === 'string' &&
+      (!district.ring || isValidLine(district.ring)) &&
+      (!district.lines || (Array.isArray(district.lines) && district.lines.every(isValidLine))));
+    return districtsOk && data.boundary.every(isValidLine);
   }
 
   function loadPublishedArchive() {
@@ -31,8 +54,8 @@
       list.forEach((item) => {
         const data = item && item.data;
         if (!isValidMapData(data)) return;
-        const from = Number(data.yearFrom || item.yearFrom || data.year || 1789);
-        const to = Number(data.yearTo || item.yearTo || from);
+        const from = safeYear(data.yearFrom || item.yearFrom || data.year, 1789);
+        const to = safeYear(data.yearTo || item.yearTo, from);
         variants.push({
           name: item.name || ('Карта ' + from + '-' + to),
           from: from,
@@ -52,8 +75,8 @@
     ['ARCHIVE_1919'].forEach((key) => {
       const data = window[key];
       if (!isValidMapData(data)) return;
-      const from = Number(data.yearFrom || data.year || 1789);
-      const to = Number(data.yearTo || from);
+      const from = safeYear(data.yearFrom || data.year, 1789);
+      const to = safeYear(data.yearTo, from);
       variants.push({
         name: data.name || ('Карта ' + from + '-' + to),
         from: from,
@@ -67,8 +90,8 @@
 
   const published = loadPublishedArchive();
   const defaultData = published || window.ARCHIVE_1789;
-  const ARCHIVE_FROM = Number((defaultData && (defaultData.yearFrom || defaultData.year)) || 1789);
-  const ARCHIVE_TO = Number((defaultData && defaultData.yearTo) || 1919);
+  const ARCHIVE_FROM = safeYear(defaultData && (defaultData.yearFrom || defaultData.year), 1789);
+  const ARCHIVE_TO = safeYear(defaultData && defaultData.yearTo, 1919);
   const collectedVariants = loadSavedVariants().concat(loadStaticVariants());
   if (published) {
     collectedVariants.unshift({
@@ -144,12 +167,6 @@
     yearTitle: $('yearTitle'),
     yearNote: $('yearNote'),
     yearTicks: $('yearTicks'),
-    loginButton: $('loginButton'),
-    loginModal: $('loginModal'),
-    loginForm: $('loginForm'),
-    loginPass: $('loginPass'),
-    loginMessage: $('loginMessage'),
-    staffPanel: $('staffPanel'),
     settingsButton: $('settingsButton'),
     settingsPanel: $('settingsPanel'),
     zoomPosition: $('zoomPosition'),
@@ -400,7 +417,7 @@
   els.yearSlider.max = String(lastYear);
   els.yearInput.value = String(START_YEAR);
   els.yearSlider.value = String(START_YEAR);
-  els.yearTicks.innerHTML = milestones.map((item) => `<span>${item.year}</span>`).join('');
+  els.yearTicks.innerHTML = milestones.map((item) => `<span>${escapeHtml(item.year)}</span>`).join('');
 
   const layersButton = document.querySelector('[data-tool="layers"]');
   if (layersButton) {
@@ -501,7 +518,8 @@
         }
       });
       replaceLayer(historySlot, EvaMaps.layerGroup(layers));
-      map.fitBounds(data.view || defaultData.view, { maxZoom: 8, padding: [24, 24] });
+      const view = isValidBounds(data.view) ? data.view : (isValidBounds(defaultData.view) ? defaultData.view : null);
+      if (view) map.fitBounds(view, { maxZoom: 8, padding: [24, 24] });
       redrawSlots();
     } else {
       replaceLayer(labelSlot, null);
@@ -748,7 +766,7 @@
     els.suggestions.innerHTML = suggestionItems.map((entry, index) => {
       const label = entry.type === 'uezd' ? entry.district.name : entry.place.name;
       const detail = entry.type === 'uezd'
-        ? `\u0423\u0435\u0437\u0434 ${entry.district.yearFrom || 1789}\u2013${entry.district.yearTo || 1919} \u00b7 ${entry.district.modernArea || '\u043e\u0431\u043b\u0430\u0441\u0442\u044c \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430'}`
+        ? `\u0423\u0435\u0437\u0434 ${escapeHtml(entry.district.yearFrom || 1789)}\u2013${escapeHtml(entry.district.yearTo || 1919)} \u00b7 ${escapeHtml(entry.district.modernArea || '\u043e\u0431\u043b\u0430\u0441\u0442\u044c \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')}`
         : `${escapeHtml(entry.place.kind)} \u00b7 ${escapeHtml(entry.place.district)}${entry.place.region ? ' \u00b7 ' + escapeHtml(entry.place.region) : ''}`;
       return `<button class="suggestion${entry.type === 'uezd' ? ' suggestion--uezd' : ''}${index === activeIndex ? ' is-active' : ''}" type="button" role="option" data-index="${index}">
         <strong>${highlightName(label, els.placeInput.value)}</strong>
@@ -839,29 +857,10 @@
     geocodePlace(placeText, what, year);
   });
 
-  function openLogin() {
-    els.loginModal.hidden = false;
-    els.loginMessage.textContent = 'Введите пароль сотрудника.';
+  try {
+    renderHistory(START_YEAR);
+  } catch (error) {
+    console.error('Не удалось отрисовать карту', error);
+    showResult('<span class="result-status result-status--muted">Карта не загрузилась. Обновите страницу или очистите сохранённые данные карты в этом браузере.</span>');
   }
-  function closeLogin() { els.loginModal.hidden = true; }
-
-  els.loginButton.addEventListener('click', openLogin);
-  document.querySelectorAll('[data-close-login]').forEach((node) => node.addEventListener('click', closeLogin));
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !els.loginModal.hidden) closeLogin();
-  });
-  els.loginForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (els.loginPass.value === 'admin') {
-      try { localStorage.setItem('novgorod_map_admin_auth', '1'); } catch (error) { /* file:// */ }
-      document.querySelectorAll('.admin-nav-link').forEach((node) => { node.hidden = false; });
-      els.loginMessage.textContent = 'Вход выполнен.';
-      els.staffPanel.hidden = false;
-      closeLogin();
-    } else {
-      els.loginMessage.textContent = 'Неверный пароль.';
-    }
-  });
-
-  renderHistory(START_YEAR);
 })();

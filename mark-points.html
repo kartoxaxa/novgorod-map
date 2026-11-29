@@ -2,6 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <title>Отметить контрольные точки</title>
   <style>
     body { font: 14px/1.5 system-ui, sans-serif; margin: 20px; color: #1f2937; }
@@ -25,56 +28,6 @@
   <h2>Скопируй это мне</h2>
   <pre id="output">[]</pre>
 
-  <script>
-    const cities = [
-      'Великий Новгород',
-      'Трегубово',
-      'Батецкий',
-      'Мшинская'
-    ];
-    let activeCity = cities[0];
-    const points = [];
-
-    const toolbar = document.getElementById('toolbar');
-    const log = document.getElementById('log');
-    const output = document.getElementById('output');
-    const img = document.getElementById('fragment');
-
-    function renderToolbar() {
-      toolbar.innerHTML = '';
-      cities.forEach((city) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = city;
-        button.className = city === activeCity ? 'active' : '';
-        button.addEventListener('click', () => {
-          activeCity = city;
-          renderToolbar();
-        });
-        toolbar.appendChild(button);
-      });
-    }
-
-    function render() {
-      log.innerHTML = '';
-      points.forEach((point) => {
-        const li = document.createElement('li');
-        li.textContent = `${point.city}: x=${point.x}, y=${point.y}`;
-        log.appendChild(li);
-      });
-      output.textContent = JSON.stringify(points, null, 2);
-    }
-
-    img.addEventListener('click', (event) => {
-      const rect = img.getBoundingClientRect();
-      const x = Math.round((event.clientX - rect.left) * img.naturalWidth / rect.width);
-      const y = Math.round((event.clientY - rect.top) * img.naturalHeight / rect.height);
-      points.push({ city: activeCity, x, y });
-      render();
-    });
-
-    renderToolbar();
-    render();
-  </script>
+  <script src="js/mark-points.js?v=1"></script>
 </body>
 </html>
