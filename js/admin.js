@@ -44,6 +44,8 @@
     createMapBtn: $('createMapBtn'),
     saveAsNewBtn: $('saveAsNewBtn'),
     saveAsBtn: $('saveAsBtn'),
+    copyMapsJsonBtn: $('copyMapsJsonBtn'),
+    mapsJsonOutput: $('mapsJsonOutput'),
     closeMapsBtn: $('closeMapsBtn'),
     mouseEditBtn: $('mouseEditBtn'),
     addPointModeBtn: $('addPointModeBtn'),
@@ -627,6 +629,7 @@
     if (els.createMapBtn) els.createMapBtn.addEventListener('click', createNewMap);
     if (els.saveAsNewBtn) els.saveAsNewBtn.addEventListener('click', saveCurrentAsNewMap);
     if (els.saveAsBtn) els.saveAsBtn.addEventListener('click', saveCurrentAsSaved);
+    if (els.copyMapsJsonBtn) els.copyMapsJsonBtn.addEventListener('click', copyMapsJsonForDebug);
     document.querySelectorAll('[data-close-maps]').forEach((button) => {
       button.addEventListener('click', () => { els.mapsModal.hidden = true; });
     });
@@ -2094,6 +2097,28 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function copyMapsJsonForDebug() {
+    const raw = localStorage.getItem(SAVED_KEY) || '[]';
+    let text = raw;
+    try { text = JSON.stringify(JSON.parse(raw), null, 2); } catch (error) { /* оставляем как есть */ }
+    if (!els.mapsJsonOutput) return;
+    els.mapsJsonOutput.hidden = false;
+    els.mapsJsonOutput.value = text;
+    els.mapsJsonOutput.focus();
+    els.mapsJsonOutput.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (error) { /* clipboard может быть недоступен */ }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('JSON карт скопирован в буфер.', 3000))
+        .catch(() => showToast('JSON показан ниже — скопируйте его вручную.', 5000));
+    } else if (copied) {
+      showToast('JSON карт скопирован в буфер.', 3000);
+    } else {
+      showToast('JSON показан ниже — скопируйте его вручную.', 5000);
+    }
   }
 
   function downloadExport(format) {

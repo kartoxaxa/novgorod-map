@@ -6,7 +6,7 @@
   <title>Админ карт — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
   <link rel="stylesheet" href="css/style.css?v=36">
-  <link rel="stylesheet" href="css/admin.css?v=9">
+  <link rel="stylesheet" href="css/admin.css?v=10">
 </head>
 <body class="page-admin">
   <header class="site-header">
@@ -173,6 +173,10 @@
       </div>
       <div id="mapsList" class="saved-map-list"></div>
       <div class="admin-actions">
+        <button id="copyMapsJsonBtn" type="button">Скопировать JSON карт для проверки</button>
+      </div>
+      <textarea id="mapsJsonOutput" class="diagnostics-json" rows="10" readonly hidden aria-label="JSON сохранённых карт"></textarea>
+      <div class="admin-actions">
         <button id="closeMapsBtn" type="button">Закрыть</button>
       </div>
     </div>
@@ -183,7 +187,7 @@
   <script src="data/archive-1919.js?v=4"></script>
   <script src="data/districts.js?v=32"></script>
   <script src="js/geo-index.js?v=5"></script>
-  <script src="js/admin.js?v=47"></script>
+  <script src="js/admin.js?v=48"></script>
   <script src="js/admin-nav.js?v=3"></script>
   <script>
     (function () {
