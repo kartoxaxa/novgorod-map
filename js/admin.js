@@ -9,8 +9,6 @@
   const ACTIVE_KEY = 'novgorod_map_active_map_v1';
   const EDITOR_KEY = 'novgorod_map_editor_map_v1';
   const UI_KEY = 'novgorod_map_admin_ui_v1';
-  const GENERATED_KEY = 'novgorod_map_generated_json_v1';
-  const AUTO_JSON_KEY = 'novgorod_map_auto_json_v1';
   const SEEDED_KEY = 'novgorod_map_defaults_seeded_v1';
   const DEFAULT_1919_NAME = 'Карта 1919–1926';
   const BUILTIN_1919_VERSION = '4';
@@ -46,7 +44,6 @@
     createMapBtn: $('createMapBtn'),
     saveAsNewBtn: $('saveAsNewBtn'),
     saveAsBtn: $('saveAsBtn'),
-    autoJsonAfterSave: $('autoJsonAfterSave'),
     copyMapsJsonBtn: $('copyMapsJsonBtn'),
     mapsJsonOutput: $('mapsJsonOutput'),
     closeMapsBtn: $('closeMapsBtn'),
@@ -219,13 +216,9 @@
       const saved = upsertSavedMap(current ? current.name : 'Карта ' + built.id, built.data, { id: current ? current.id : null });
       saveEditorMapId(saved.id);
       localStorage.setItem(ACTIVE_KEY, saved.id);
-      const generated = shouldAutoJson() ? createGeneratedJson(saved) : null;
       markClean();
       const autoText = detected.length ? ' Определены районы: ' + detected.map((item) => item.text).join(' ') : '';
-      const jsonText = generated
-        ? ' Создан JSON archive-' + generated.yearFrom + '-' + generated.yearTo + '.json.'
-        : '';
-      const message = 'Все корректно сохранилось на сайте (' + built.id + '). Перезагрузите map.html, чтобы увидеть карту.' + jsonText + autoText;
+      const message = 'Все корректно сохранилось на сайте (' + built.id + '). Перезагрузите map.html, чтобы увидеть карту.' + autoText;
       setValidation([{ text: message, warn: false }]);
       showToast(message, 5000);
     } catch (error) {
@@ -461,12 +454,10 @@
     built.data.year = form.from;
     const saved = upsertSavedMap(form.name || (current && current.name), built.data, { id: current ? current.id : null });
     saveEditorMapId(saved.id);
-    const generated = shouldAutoJson() ? createGeneratedJson(saved) : null;
     if (els.mapsName) els.mapsName.value = '';
     markClean();
     renderMapsList();
-    const jsonText = generated ? ' JSON: archive-' + generated.yearFrom + '-' + generated.yearTo + '.json.' : '';
-    showToast('Карта «' + saved.name + '» обновлена в разделе «Карты».' + jsonText, 4000);
+    showToast('Карта «' + saved.name + '» обновлена в разделе «Карты».', 4000);
   }
 
   function createNewMap() {
@@ -525,12 +516,10 @@
     built.data.year = form.from;
     const item = upsertSavedMap(form.name, built.data, { id: existing ? existing.id : null });
     saveEditorMapId(item.id);
-    const generated = shouldAutoJson() ? createGeneratedJson(item) : null;
     if (els.mapsName) els.mapsName.value = '';
     markClean();
     renderMapsList();
-    const jsonText = generated ? ' JSON: archive-' + generated.yearFrom + '-' + generated.yearTo + '.json.' : '';
-    showToast('Текущая карта сохранена как «' + item.name + '».' + jsonText, 5000);
+    showToast('Текущая карта сохранена как «' + item.name + '».', 5000);
   }
 
   function loadUiSettings() {
@@ -643,7 +632,6 @@
     if (els.saveAsNewBtn) els.saveAsNewBtn.addEventListener('click', saveCurrentAsNewMap);
     if (els.saveAsBtn) els.saveAsBtn.addEventListener('click', saveCurrentAsSaved);
     if (els.copyMapsJsonBtn) els.copyMapsJsonBtn.addEventListener('click', copyMapsJsonForDebug);
-    if (els.autoJsonAfterSave) els.autoJsonAfterSave.addEventListener('change', saveAutoJsonSetting);
     document.querySelectorAll('[data-close-maps]').forEach((button) => {
       button.addEventListener('click', () => { els.mapsModal.hidden = true; });
     });
@@ -730,7 +718,6 @@
     });
     els.layerRole.addEventListener('change', updateLayerFromEditor);
 
-    loadAutoJsonSetting();
     seedDefaultMaps();
     loadEditorMapId();
     loadState();
@@ -2127,54 +2114,6 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function getGeneratedJson() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(GENERATED_KEY) || '{}');
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-    } catch (error) {
-      return {};
-    }
-  }
-
-  function shouldAutoJson() {
-    return !els.autoJsonAfterSave || els.autoJsonAfterSave.checked;
-  }
-
-  function loadAutoJsonSetting() {
-    try {
-      const value = localStorage.getItem(AUTO_JSON_KEY);
-      if (value !== null && els.autoJsonAfterSave) els.autoJsonAfterSave.checked = value === '1';
-    } catch (error) { /* file:// */ }
-  }
-
-  function saveAutoJsonSetting() {
-    try {
-      localStorage.setItem(AUTO_JSON_KEY, els.autoJsonAfterSave && els.autoJsonAfterSave.checked ? '1' : '0');
-    } catch (error) { /* file:// */ }
-  }
-
-  // После сохранения создаём JSON карты: копия в localStorage и файл
-  // archive-<from>-<to>.json, который можно положить в data/ для публикации.
-  function createGeneratedJson(item) {
-    if (!item || !item.data) return null;
-    const data = item.data;
-    const from = Number(data.yearFrom || item.yearFrom || data.year || 1789);
-    const to = Number(data.yearTo || item.yearTo || from);
-    const json = JSON.stringify(data, null, 2);
-    const generated = getGeneratedJson();
-    generated[item.id] = {
-      id: item.id,
-      name: item.name,
-      yearFrom: from,
-      yearTo: to,
-      updated: new Date().toISOString(),
-      data: JSON.parse(json)
-    };
-    try { localStorage.setItem(GENERATED_KEY, JSON.stringify(generated)); } catch (error) { /* file:// */ }
-    download('archive-' + from + '-' + to + '.json', json, 'application/json;charset=utf-8');
-    return generated[item.id];
   }
 
   function copyMapsJsonForDebug() {
