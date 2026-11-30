@@ -184,5 +184,21 @@
       } catch (error) { /* ignore */ }
     })();
   </script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var place = params.get('place');
+      var year = params.get('year');
+      if (!place && !year) return;
+      var placeInput = document.getElementById('placeInput');
+      var yearInput = document.getElementById('yearInput');
+      if (place && placeInput) placeInput.value = place;
+      if (year && yearInput) yearInput.value = year;
+      if (place) {
+        var form = document.getElementById('requestForm');
+        if (form) form.requestSubmit();
+      }
+    })();
+  </script>
 </body>
 </html>

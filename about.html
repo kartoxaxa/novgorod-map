@@ -3,36 +3,303 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
   <title>О проекте — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="css/style.css?v=33">
   <style>
-    .about-lead { padding: 62px 7vw 26px; }
-    .about-lead .section-head { max-width: 760px; margin: 0; }
-    .about-lead h1 { font-size: 44px; }
-    .about-lead p { font-size: 15px; line-height: 1.75; }
-    .about-timeline { display: grid; gap: 12px; margin-top: 8px; }
-    .about-period {
-      display: grid;
-      grid-template-columns: 150px 1fr;
-      gap: 18px;
-      align-items: baseline;
-      padding: 16px 18px;
-      background: var(--paper-2);
-      border: 1px solid var(--line);
-      border-radius: 14px;
+    /* Цветовая гамма сайта ГАНО (gano53.ru) */
+    .page-about {
+      --gano-red: #982a1d;
+      --gano-red-hover: #b2493c;
+      --gano-red-bright: #cc0707;
+      --gano-red-bright-hover: #e74343;
+      --gano-text: #354467;
+      --gano-dark: #141f29;
+      --gano-blue: #0061d9;
+      --gano-link: #194580;
+      --gano-link-strong: #0043ad;
+      --gano-link-hover: #03204f;
+      --gano-white-hover: #c8c8cb;
+      --gano-bg: #fff;
+      --gano-page-color: #1a1d1e;
+      --gano-bg-soft: #f5f2e3;
+      --gano-bg-note: #fffad5;
+      --gano-border: #e9e7dc;
+      --gano-shadow: #e5e5eb;
+      --section-gap: 72px;
+      --about-radius: 16px;
+      background: var(--gano-page-color);
+      color: #d6dadd;
+      font-family: "Golos Text", Arial, sans-serif;
+      font-size: 16px;
     }
-    .about-period strong { color: var(--red); font-family: var(--serif); font-size: 19px; font-weight: 400; }
-    .about-period span { color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+    .page-about main a { color: #9dc0ff; }
+    .page-about main a:hover { color: #c9dcff; text-decoration: underline; }
+
+    /* Шапка */
+    .page-about .site-header {
+      height: 64px;
+      padding: 0 24px;
+      border-bottom: 0;
+      background: var(--gano-red);
+      color: #fff;
+      box-shadow: 0 2px 5px 1px var(--gano-shadow);
+    }
+    .page-about .logo-mark { background: #fff; color: var(--gano-red); border-radius: var(--about-radius); box-shadow: none; }
+    .page-about .logo-text strong { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; color: #fff; }
+    .page-about .logo-text span { color: rgba(255,255,255,.8); }
+    .page-about .site-nav a { height: 100%; padding: 0 16px; border-radius: var(--about-radius); color: #fff; display: flex; align-items: center; }
+    .page-about .site-nav a:hover,
+    .page-about .site-nav a.is-active { background: var(--gano-red-hover); color: #fff; }
+    .page-about .header-action {
+      border-radius: var(--about-radius);
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-about .header-action:hover {
+      background: var(--gano-red-bright-hover);
+      border-color: var(--gano-red-bright-hover);
+      color: #fff;
+    }
+
+    /* Заголовки и текст */
+    .page-about .section-head { margin-bottom: 28px; }
+    .page-about .section-head .kicker { display: block; margin-bottom: 12px; }
+    .page-about .kicker { color: #e6a79e; font-weight: 600; letter-spacing: .12em; }
+    .page-about .section-head h1,
+    .page-about .section-head h2 {
+      margin: 0 0 12px;
+      color: #fff;
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      font-weight: 400;
+    }
+    .page-about .section-head p { margin: 0; color: #cfd5d9; }
+
+    .page-about .section { padding: var(--section-gap) 7vw; }
+
+    /* Границы между разделами */
+    .page-about main > section {
+      padding: var(--section-gap) 7vw;
+      background: var(--gano-page-color);
+      border-top: 2px solid rgba(255,255,255,.6);
+    }
+    .page-about main > section:first-child { border-top: 0; }
+    .page-about main > section:last-child { border-bottom: 2px solid rgba(255,255,255,.6); }
+    .page-about main > section > :first-child { margin-top: 0; }
+    .page-about main > section > :last-child { margin-bottom: 0; }
+
+    /* Блок "О проекте" */
+    .about-lead .section-head { max-width: none; margin: 0 auto; text-align: center; }
+    .about-lead h1 { font-size: clamp(24px, 3.1vw, 44px); white-space: nowrap; }
+    .about-lead p { font-size: clamp(11px, 1.05vw, 15px); line-height: 1.75; white-space: nowrap; }
+    .about-search {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      max-width: 900px;
+      margin: 26px auto 0;
+    }
+    .about-search-field { flex: 1 1 240px; text-align: left; }
+    .about-search-field > span {
+      display: block;
+      margin-bottom: 6px;
+      color: #cfd5d9;
+      font-size: 12px;
+    }
+    .about-search-field input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: var(--about-radius);
+      background: #fff;
+      color: var(--gano-text);
+      font: inherit;
+      font-size: 14px;
+    }
+    .about-search-field input::placeholder { color: #8a9299; }
+    .page-about .about-search-btn {
+      flex: 0 0 auto;
+      border-color: var(--gano-red-bright);
+      border-radius: var(--about-radius);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-about .about-search-btn:hover {
+      background: var(--gano-red-bright-hover);
+      border-color: var(--gano-red-bright-hover);
+      color: #fff;
+    }
+    .about-features-head,
+    .about-sources-head { text-align: center; margin-inline: auto; }
+    .about-sources-head { max-width: none; }
+    .about-features-head p,
+    .about-sources-head p { font-size: clamp(11px, 1.05vw, 15px); white-space: nowrap; }
+    .about-sources-head p { text-align: center; }
+    .about-sources-head h2 { white-space: nowrap; }
+    .about-timeline-head { text-align: center; margin-inline: auto; max-width: none; }
+    .about-timeline-head p { font-size: clamp(11px, 1.05vw, 15px); white-space: nowrap; text-align: center; }
+    .about-timeline-head h2 { white-space: nowrap; }
+
+    /* Карточки возможностей */
+    .page-about .feature-card,
+    .page-about .card {
+      border: 1px solid var(--gano-border);
+      border-radius: var(--about-radius);
+      background: #fff;
+      box-shadow: none;
+    }
+    .page-about .feature-grid { align-items: stretch; gap: 14px; }
+    .page-about .feature-card {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 18px;
+    }
+    .page-about .feature-card h3 {
+      margin: 0 0 10px;
+      color: var(--gano-blue);
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      text-align: center;
+    }
+    .page-about .feature-card p { flex: 1; margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+    .page-about .feature-card a {
+      display: block;
+      margin-top: 12px;
+      color: var(--gano-link-strong);
+      font-weight: 400;
+    }
+    .page-about .feature-card a:hover { color: var(--gano-link-hover); }
+
+    /* Хронология — цветная шкала 1785–1945 */
+    .about-timeline-section {
+      --era-yellow: #e2c34a;
+      --era-green: #86c28f;
+      --era-brass: #b08d57;
+      --era-gray: #8a9299;
+      --era-panel: #212428;
+      --era-line: #3b4046;
+      --era-text: #ece6d8;
+    }
+    .about-timeline-head h2,
+    .about-timeline-head p { color: var(--era-text); }
+    .about-timeline-scale { margin-top: 8px; }
+    .about-timeline-bar {
+      display: grid;
+      grid-template-columns: 4fr 30fr 7fr 19fr;
+      gap: 2px;
+      height: 28px;
+    }
+    .about-timeline-bar span { display: block; border-radius: 2px; }
+    .about-timeline-bar .era-partial { background: var(--era-yellow); }
+    .about-timeline-bar .era-full { background: var(--era-green); }
+    .about-timeline-bar .era-boundary { background: var(--era-brass); }
+    .about-timeline-bar .era-planned { background: var(--era-gray); }
+    .about-timeline-years {
+      display: grid;
+      grid-template-columns: 4fr 30fr 7fr 19fr;
+      margin-top: 6px;
+      color: var(--era-text);
+      font-size: 12px;
+      opacity: .8;
+    }
+    .about-timeline-years span { grid-row: 1; }
+    .about-timeline-years span:nth-child(1) { grid-column: 1; }
+    .about-timeline-years span:nth-child(2) { grid-column: 2; }
+    .about-timeline-years span:nth-child(3) { grid-column: 3; }
+    .about-timeline-years span:nth-child(4) { grid-column: 4; }
+    .about-timeline-years span:nth-child(5) { grid-column: 4; justify-self: end; }
+    .about-timeline-captions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .about-era-caption {
+      padding: 12px 14px;
+      background: var(--era-panel);
+      border: 1px solid var(--era-line);
+      border-radius: var(--about-radius);
+    }
+    .about-era-caption strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--era-color);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .about-era-caption strong::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--era-color);
+    }
+    .about-era-caption span {
+      display: block;
+      margin-top: 6px;
+      color: var(--era-text);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .about-timeline-section .about-note {
+      border-left-color: var(--era-green);
+      border-radius: var(--about-radius);
+      background: var(--era-panel);
+      color: var(--era-text);
+    }
+
+    /* Источники */
     .about-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    .about-note { margin-top: 18px; padding: 16px 18px; border-left: 3px solid var(--accent); background: var(--paper-2); color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+    .page-about .card h2 {
+      color: var(--gano-blue);
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    }
+    .page-about .card p { color: var(--gano-text); }
+    .about-sources .card h2 { text-align: center; }
+    .about-note {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-left: 3px solid var(--gano-red);
+      border-radius: 0 var(--about-radius) var(--about-radius) 0;
+      background: var(--gano-bg-note);
+      color: var(--gano-text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Финальный блок и подвал */
+    .page-about main > section:last-child {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 7vw;
+      text-align: center;
+    }
+    .page-about main > section:last-child .section-head { margin-bottom: 20px; }
+    .page-about main > section:last-child .section-head p { text-align: center; }
+    .page-about .btn--outline { border-color: #fff; border-radius: var(--about-radius); color: #fff; background: transparent; }
+    .page-about .btn--outline:hover { background: rgba(255,255,255,.15); color: var(--gano-white-hover); }
+    .page-about .site-footer { background: var(--gano-red); border-top: 0; color: #fff; }
+    .page-about .site-footer a { color: #fff; }
+    .page-about .site-footer a:hover { color: var(--gano-white-hover); }
+
     @media (max-width: 760px) {
-      .about-lead h1 { font-size: 34px; }
-      .about-period { grid-template-columns: 1fr; gap: 6px; }
+      .page-about { --section-gap: 40px; }
+      .page-about .site-header { height: auto; flex-wrap: wrap; padding: 10px 16px; }
+      .about-lead h1 { font-size: 24px; }
+      .about-timeline-captions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .about-sources { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body>
+<body class="page-about">
   <header class="site-header">
     <a class="logo" href="index.html" aria-label="На главную">
       <span class="logo-mark" aria-hidden="true">Н</span>
@@ -53,34 +320,39 @@
         <span class="kicker">О проекте</span>
         <h1>Атлас исторических границ Великого Новгорода</h1>
         <p>
-          ГИС Атлас собирает в одном месте старые карты, границы уездов и сведения о населённых пунктах.
-          Сайт позволяет посмотреть карту за нужный год, найти уезд или деревню и сравнить их положение
-          с современной подложкой.
+          Введите название населённого пункта и год. Атлас покажет его на карте и назовёт губернию, уезд или район, к которому он относился
         </p>
       </div>
+      <form class="about-search" action="map.html" method="get">
+        <label class="about-search-field">
+          <span>Населённый пункт</span>
+          <input type="text" name="place" placeholder="Например, Валдай" autocomplete="off">
+        </label>
+        <label class="about-search-field">
+          <span>Год</span>
+          <input type="number" name="year" min="1785" max="2026" step="1" placeholder="1789" inputmode="numeric">
+        </label>
+        <button class="btn about-search-btn" type="submit">Найти на карте</button>
+      </form>
     </section>
 
-    <section class="section" style="padding-top:20px;">
-      <div class="section-head">
-        <span class="kicker">Что уже работает</span>
+    <section class="section">
+      <div class="section-head about-features-head">
         <h2>Возможности атласа</h2>
         <p>Основу проекта составляют собственные контуры, загруженные из архивных файлов.</p>
       </div>
       <div class="feature-grid">
         <article class="feature-card">
-          <span class="num">01</span>
-          <h3>Карта 1789–1919</h3>
+          <h3>Карты с 1789 года</h3>
           <p>Десять уездов Новгородского наместничества и линии границ показываются одними контурами для всего периода.</p>
           <a href="map.html">Открыть карту →</a>
         </article>
         <article class="feature-card">
-          <span class="num">02</span>
           <h3>Поиск по местам</h3>
           <p>Поиск ищет уезд или населённый пункт строго внутри загруженных контуров. Точки вне старых границ не подсвечиваются.</p>
           <a href="map.html">Попробовать поиск →</a>
         </article>
         <article class="feature-card">
-          <span class="num">03</span>
           <h3>Редактор карт</h3>
           <p>Сотрудник архива может править точки границ мышью, создавать слои и сохранять несколько карт прямо в сайте.</p>
           <a href="admin.html">Войти в редактор →</a>
@@ -88,24 +360,42 @@
       </div>
     </section>
 
-    <section class="section" style="background:var(--paper-2);">
-      <div class="section-head">
-        <span class="kicker">Хронология</span>
-        <h2>Какой год что показывает</h2>
+    <section class="section about-timeline-section">
+      <div class="section-head about-timeline-head">
+        <h2>За какие годы есть данные</h2>
         <p>Не для каждого года есть готовая карта. Там, где данных нет, показывается пояснение.</p>
       </div>
-      <div class="about-timeline">
-        <div class="about-period">
-          <strong>1785</strong>
-          <span>Пока заглушка: доступен фрагмент из файлов «область», но полноценного уездного деления ещё нет.</span>
+      <div class="about-timeline-scale">
+        <div class="about-timeline-bar" aria-hidden="true">
+          <span class="era-partial"></span>
+          <span class="era-full"></span>
+          <span class="era-boundary"></span>
+          <span class="era-planned"></span>
         </div>
-        <div class="about-period">
-          <strong>1789–1919</strong>
-          <span>Основная карта сайта. Контуры десяти уездов и границы из файлов MapInfo показываются без изменений для всего диапазона. Если сохранены карты и для других периодов, сайт переключается между ними по выбранному году.</span>
+        <div class="about-timeline-years" aria-hidden="true">
+          <span>1785</span>
+          <span>1789</span>
+          <span>1919</span>
+          <span>1926</span>
+          <span>1945</span>
         </div>
-        <div class="about-period">
-          <strong>1919–1926</strong>
-          <span> Загружена граница из файла координат: 1368 точек переведены из метров Web Mercator в долготу и широту. Контур показывается для всего периода 1919–1926.</span>
+        <div class="about-timeline-captions">
+          <div class="about-era-caption" style="--era-color: var(--era-yellow)">
+            <strong>Частично</strong>
+            <span>1785–1789: фрагмент карты, уездов нет</span>
+          </div>
+          <div class="about-era-caption" style="--era-color: var(--era-green)">
+            <strong>Полная карта</strong>
+            <span>1789–1919: десять уездов и их границы</span>
+          </div>
+          <div class="about-era-caption" style="--era-color: var(--era-brass)">
+            <strong>Только граница</strong>
+            <span>1919–1926: общая граница области</span>
+          </div>
+          <div class="about-era-caption" style="--era-color: var(--era-gray)">
+            <strong>В планах</strong>
+            <span>1926–1945: уезды и подписи из архивов</span>
+          </div>
         </div>
       </div>
       <div class="about-note">
@@ -115,9 +405,8 @@
     </section>
 
     <section class="section">
-      <div class="section-head">
-        <span class="kicker">Источники и хранение</span>
-        <h2>Откуда берутся данные</h2>
+      <div class="section-head about-sources-head">
+        <h2>Источники</h2>
         <p>Карты не привязаны к локальному диску пользователя: сохранённые копии хранятся в браузере самого сайта.</p>
       </div>
       <div class="about-sources">
@@ -140,11 +429,10 @@
       </div>
     </section>
 
-    <section class="section" style="background:var(--ink);color:#fff;">
+    <section class="section" style="background:var(--gano-red);color:#fff;">
       <div class="section-head">
-        <span class="kicker" style="color:var(--sand);">Далее</span>
         <h2 style="color:#fff;">Что планируется</h2>
-        <p style="color:#d8c3b2;">Граница 1919–1926 годов уже подключена. Следующий этап — добавить к ней уездное деление и подписи из архивных источников.</p>
+        <p style="color:rgba(255,255,255,.85);">Граница 1919–1926 годов уже подключена. Следующий этап — добавить к ней уездное деление и подписи из архивных источников.</p>
       </div>
       <a class="btn btn--outline" href="map.html">Вернуться к карте</a>
     </section>
