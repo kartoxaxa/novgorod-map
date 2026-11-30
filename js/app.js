@@ -572,27 +572,41 @@
     return `${year} г.`;
   }
 
+  function hitListHtml(hits) {
+    if (!hits.length) {
+      return '<p class="result-meta">\u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e \u0432\u043e \u0432\u0441\u0435\u0445 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0445 \u043a\u0430\u0440\u0442\u0430\u0445: \u043d\u0438 \u0432 \u043e\u0434\u0438\u043d \u043a\u043e\u043d\u0442\u0443\u0440 \u0442\u043e\u0447\u043a\u0430 \u043d\u0435 \u043f\u043e\u043f\u0430\u043b\u0430.</p>';
+    }
+    const items = hits.map((hit) => {
+      const name = hit.district.shortName || hit.district.name;
+      const range = hit.variant.from + '\u2013' + hit.variant.to;
+      return `<li>${escapeHtml(name)} \u00b7 ${escapeHtml(range)}</li>`;
+    }).join('');
+    return `<p class="result-meta">\u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e \u0432\u043e \u0432\u0441\u0435\u0445 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0445 \u043a\u0430\u0440\u0442\u0430\u0445 (${hits.length}):</p><ul class="result-hits">${items}</ul>`;
+  }
+
   function showLocalResult(place, what, year) {
     const requestedYear = safeYear(year, START_YEAR);
     const lng = Number(place.lon);
     const lat = Number(place.lat);
     const preferred = mapForYear(requestedYear);
-    const located = Number.isFinite(lng) && Number.isFinite(lat)
-      ? geo.locatePoint(lng, lat, mapVariants, preferred)
-      : null;
+    const hits = Number.isFinite(lng) && Number.isFinite(lat)
+      ? geo.locateAll(lng, lat, mapVariants, preferred)
+      : [];
+    const located = hits[0] || null;
     const targetYear = focusVariant(located ? located.variant : preferred, requestedYear);
     const areaLabel = showPlaceOnMap(place);
     const range = located && located.variant ? located.variant.from + '\u2013' + located.variant.to : availableRanges();
     const modernArea = (located && located.modernArea) || activeModernArea || place.district || '';
 
     showResult(`
-      <span class="result-status result-status--ok">Найдено в справочнике: ${escapeHtml(place.region || 'Новгородская область')}</span>
+      <span class="result-status result-status--ok">\u041d\u0430\u0439\u0434\u0435\u043d\u043e: ${escapeHtml(place.region || '\u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c')}</span>
       <h3>${escapeHtml(place.name)}</h3>
       <p>${escapeHtml(place.kind)}${place.district ? ` \u00b7 ${escapeHtml(place.district)}` : ''}</p>
-      ${areaLabel ? `<p class="result-meta">Исторический уезд/район: <strong>${escapeHtml(areaLabel)}</strong> \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 ${escapeHtml(range)}.</p>`
-        : `<p class="result-meta">Не попадает в загруженные контуры (${escapeHtml(range)}) \u2014 карта не перемещается.</p>`}
-      ${modernArea ? `<p class="result-meta">Современная область/район: <strong>${escapeHtml(modernArea)}</strong>.</p>` : ''}
-      <p class="result-meta">Обращайтесь в архив: <strong>${escapeHtml(modernArea || 'Новгородская область')}</strong>.</p>
+      ${areaLabel ? `<p class="result-meta">\u0418\u0441\u0442\u043e\u0440\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0443\u0435\u0437\u0434/\u0440\u0430\u0439\u043e\u043d: <strong>${escapeHtml(areaLabel)}</strong> \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 ${escapeHtml(range)}.</p>`
+        : `<p class="result-meta">\u041d\u0435 \u043f\u043e\u043f\u0430\u0434\u0430\u0435\u0442 \u0432 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0435 \u043a\u043e\u043d\u0442\u0443\u0440\u044b (${escapeHtml(range)}) \u2014 \u043a\u0430\u0440\u0442\u0430 \u043d\u0435 \u043f\u0435\u0440\u0435\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f.</p>`}
+      ${hitListHtml(hits)}
+      ${modernArea ? `<p class="result-meta">\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c/\u0440\u0430\u0439\u043e\u043d: <strong>${escapeHtml(modernArea)}</strong>.</p>` : ''}
+      <p class="result-meta">\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432: <strong>${escapeHtml(modernArea || '\u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c')}</strong>.</p>
       <p class="result-meta">${summaryLine(what, targetYear)}</p>
     `);
   }
@@ -666,9 +680,10 @@
     const lat = Number(item.lat);
     const hasCoords = Number.isFinite(lng) && Number.isFinite(lat);
     const requestedYear = safeYear(year, START_YEAR);
-    const located = hasCoords
-      ? geo.locatePoint(lng, lat, mapVariants, mapForYear(requestedYear))
-      : null;
+    const hits = hasCoords
+      ? geo.locateAll(lng, lat, mapVariants, mapForYear(requestedYear))
+      : [];
+    const located = hits[0] || null;
     let historicLabel = '';
     let shownYear = requestedYear;
     if (hasCoords) {
@@ -704,6 +719,7 @@
         <h3>${escapeHtml(name)}</h3>
         <p class="result-meta">${escapeHtml(item.display_name)}</p>
         ${historicLine}
+        ${hasCoords ? hitListHtml(hits) : ''}
         <p>\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432 \u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u043e\u0439 \u043e\u0431\u043b\u0430\u0441\u0442\u0438.</p>
         <p class="result-meta">${summaryLine(what, shownYear)}</p>
       `);
@@ -716,6 +732,7 @@
       <p class="result-meta">${escapeHtml(item.display_name)}</p>
       <p><strong>\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u0440\u0435\u0433\u0438\u043e\u043d:</strong> ${escapeHtml(state)}${county ? ' \xb7 ' + escapeHtml(county) : ''}.</p>
       ${historicLine}
+      ${hasCoords ? hitListHtml(hits) : ''}
       <p>\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432: <strong>${escapeHtml(state)}</strong>${county ? `, \u0443\u0442\u043e\u0447\u043d\u0438\u0442\u0435 ${escapeHtml(county)}` : ''}.</p>
       <p class="result-meta">${summaryLine(what, shownYear)}</p>
     `);
@@ -805,12 +822,15 @@
       const isDistrict = entry.type === 'uezd';
       const label = isDistrict ? entry.district.name : entry.place.name;
       const range = entry.variant ? entry.variant.from + '\u2013' + entry.variant.to : availableRanges();
+      const allRanges = entry.hits && entry.hits.length
+        ? entry.hits.map((hit) => hit.variant.from + '\u2013' + hit.variant.to).join(', ')
+        : range;
       const area = isDistrict
         ? (entry.district.modernArea || geo.detectModernArea(entry.district) || '\u043e\u0431\u043b\u0430\u0441\u0442\u044c \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')
         : entry.place.district;
       const detail = isDistrict
         ? `\u0423\u0435\u0437\u0434 \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 ${escapeHtml(range)} \u00b7 ${escapeHtml(area)}`
-        : `${escapeHtml(entry.place.kind)} \u00b7 ${escapeHtml(area || '\u0440\u0430\u0439\u043e\u043d \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d')}${entry.district ? ` \u00b7 ${escapeHtml(entry.district.name)} (${escapeHtml(range)})` : ''}`;
+        : `${escapeHtml(entry.place.kind || '\u043c\u0435\u0441\u0442\u043e')} \u00b7 ${escapeHtml(area || '\u0440\u0430\u0439\u043e\u043d \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d')}${entry.hits && entry.hits.length ? ` \u00b7 \u043a\u0430\u0440\u0442\u044b: ${escapeHtml(allRanges)}` : ''}`;
       return `<button class="suggestion${isDistrict ? ' suggestion--uezd' : ''}${index === activeIndex ? ' is-active' : ''}" type="button" role="option" data-index="${index}">
         <strong>${highlightName(label, els.placeInput.value)}</strong>
         <small>${detail}</small>

@@ -162,18 +162,31 @@
     return null;
   }
 
-  function locatePoint(lng, lat, variants, preferredVariant) {
+  // Проверяем точку во ВСЕХ загруженных картах, а не только в первой подходящей.
+  function locateAll(lng, lat, variants, preferredVariant) {
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return [];
     const list = Array.isArray(variants) ? variants : [];
     const ordered = preferredVariant
       ? [preferredVariant].concat(list.filter((variant) => variant !== preferredVariant))
       : list.slice();
-    for (const variant of ordered) {
-      const district = findDistrictAt(lng, lat, variant && variant.data);
-      if (!district) continue;
-      const modernArea = district.modernArea || modernAreaAt(lng, lat) || '';
-      return { variant: variant, district: district, modernArea: modernArea };
-    }
-    return null;
+    const hits = [];
+    const seen = new Set();
+    ordered.forEach((variant) => {
+      if (!variant || seen.has(variant)) return;
+      const district = findDistrictAt(lng, lat, variant.data);
+      if (!district) return;
+      seen.add(variant);
+      hits.push({
+        variant: variant,
+        district: district,
+        modernArea: district.modernArea || modernAreaAt(lng, lat) || ''
+      });
+    });
+    return hits;
+  }
+
+  function locatePoint(lng, lat, variants, preferredVariant) {
+    return locateAll(lng, lat, variants, preferredVariant)[0] || null;
   }
 
   function searchDistricts(query, variants, limit) {
@@ -203,12 +216,54 @@
     return exact.concat(starts, contains).slice(0, limit || 12);
   }
 
+  // Места берём и из справочника, и из данных самих карт (places/settlements),
+  // чтобы поиск работал по координатам, которые нарисованы на загруженных картах.
+  function collectPlaces(settlements, variants) {
+    const seen = new Set();
+    const places = [];
+    function add(place) {
+      if (!place || typeof place.name !== 'string') return;
+      const lng = Number(place.lon != null ? place.lon : place.lng);
+      const lat = Number(place.lat);
+      if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+      const key = normalize(place.name) + '|' + lng + '|' + lat;
+      if (seen.has(key)) return;
+      seen.add(key);
+      places.push({
+        name: place.name,
+        kind: place.kind || '',
+        district: place.district || '',
+        lon: lng,
+        lat: lat
+      });
+    }
+    (Array.isArray(settlements) ? settlements : []).forEach(add);
+    (Array.isArray(variants) ? variants : []).forEach((variant) => {
+      const data = variant && variant.data;
+      if (!data) return;
+      ['places', 'settlements'].forEach((key) => {
+        if (!Array.isArray(data[key])) return;
+        data[key].forEach((place) => {
+          if (!place || typeof place !== 'object') return;
+          const coords = Array.isArray(place.coords) ? place.coords : null;
+          add({
+            name: place.name,
+            kind: place.kind || '\u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u043a\u0430\u0440\u0442\u0435',
+            district: place.district || '',
+            lon: place.lon != null ? place.lon : place.lng != null ? place.lng : (coords && coords[0]),
+            lat: place.lat != null ? place.lat : (coords && coords[1])
+          });
+        });
+      });
+    });
+    return places;
+  }
+
   function searchPlaces(query, variants, settlements, limit) {
     const needle = normalize(query);
     if (needle.length < 2) return [];
     const matches = [];
-    (Array.isArray(settlements) ? settlements : []).forEach((place) => {
-      if (!place || typeof place.name !== 'string') return;
+    collectPlaces(settlements, variants).forEach((place) => {
       const name = normalize(place.name);
       let rank = -1;
       if (name === needle) rank = 0;
@@ -220,12 +275,12 @@
     const results = [];
     for (const match of matches) {
       const place = match.place;
-      const lng = Number(place.lon);
-      const lat = Number(place.lat);
-      const located = locatePoint(lng, lat, variants);
+      const hits = locateAll(place.lon, place.lat, variants);
+      const located = hits[0] || null;
       results.push({
         type: 'place',
         place: place,
+        hits: hits,
         variant: located ? located.variant : null,
         district: located ? located.district : null,
         modernArea: located ? located.modernArea : (place.district || ''),
@@ -245,6 +300,7 @@
     detectModernArea: detectModernArea,
     districtPoint: districtPoint,
     findDistrictAt: findDistrictAt,
+    locateAll: locateAll,
     locatePoint: locatePoint,
     searchDistricts: searchDistricts,
     searchPlaces: searchPlaces

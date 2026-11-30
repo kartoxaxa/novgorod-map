@@ -313,6 +313,8 @@ button { font: inherit; cursor: pointer; }
 .result-status { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 10px; font-weight: 600; }
 .result-status--ok { background: rgba(166, 62, 48, 0.12); color: var(--accent-dark); }
 .result-meta { color: var(--ink-soft); font-size: 11px !important; }
+.result-hits { margin: 6px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 11px; }
+.result-hits li { margin: 2px 0; }
 
 .legend-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .legend-line { display: inline-block; width: 24px; margin-right: 10px; border-top: 3px solid #000; vertical-align: middle; }
