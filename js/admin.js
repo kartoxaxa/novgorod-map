@@ -1,8 +1,6 @@
 (function () {
   'use strict';
 
-  // Демо-пароль: код виден в браузере, поэтому это не реальная защита.
-  // Для защиты редактора включите пароль/SSO на уровне хостинга.
   const PASSWORD = 'admin';
   const STORAGE_KEY = 'novgorod_map_admin_layers_v1';
   const AUTH_KEY = 'novgorod_map_admin_auth';
@@ -752,6 +750,7 @@
       scaleControl: true,
       keyboard: true
     });
+    window.__adminMap = map;
     map.on('click', handleMapClick);
   }
 

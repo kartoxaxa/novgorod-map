@@ -3,8 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://evamaps.ru; style-src 'self' 'unsafe-inline' https://evamaps.ru; img-src 'self' data: blob: https:; connect-src 'self' https://evamaps.ru https://api.evamaps.ru https://tiles.evamaps.ru https://nominatim.openstreetmap.org; font-src 'self' https://evamaps.ru data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
   <link rel="stylesheet" href="css/style.css?v=33">
@@ -21,6 +19,7 @@
       <a href="contacts.html">Контакты</a>
       <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
+    <button id="loginButton" class="header-action" type="button">Войти</button>
   </header>
 
   <main class="map-shell">
@@ -147,6 +146,25 @@
     <span>© ГИС Атлас Великого Новгорода</span>
   </footer>
 
+  <div id="loginModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-login></div>
+    <form id="loginForm" class="modal-card">
+      <button class="icon-button modal-close" type="button" data-close-login aria-label="Закрыть">×</button>
+      <h2>Вход для сотрудников архива</h2>
+      <label class="field" for="loginName">
+        <span>Логин</span>
+        <input id="loginName" type="text" autocomplete="username" placeholder="Сотрудник архива">
+      </label>
+      <label class="field" for="loginPass">
+        <span>Пароль</span>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••">
+      </label>
+      <button class="btn btn--dark btn--block" type="submit">Войти</button>
+      <p id="loginMessage" class="modal-message">Введите пароль сотрудника.</p>
+      <p class="modal-foot">Посетителям сайта регистрация не нужна — карта и поиск доступны всем.</p>
+    </form>
+  </div>
+
   <script src="https://evamaps.ru/sdk/1/evamaps.js"></script>
   <script src="data/oblast.js?v=32"></script>
   <script src="data/districts.js?v=32"></script>
@@ -158,5 +176,13 @@
   <script src="js/geo-index.js?v=3"></script>
   <script src="js/app.js?v=47"></script>
   <script src="js/admin-nav.js?v=3"></script>
+  <script>
+    (function () {
+      try {
+        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
+        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
+      } catch (error) { /* ignore */ }
+    })();
+  </script>
 </body>
 </html>

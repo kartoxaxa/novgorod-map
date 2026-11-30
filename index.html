@@ -3,8 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <title>ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="css/style.css?v=33">
 </head>
@@ -108,5 +106,13 @@
     <span>© ГИС Атлас Великого Новгорода</span>
   </footer>
   <script src="js/admin-nav.js?v=3"></script>
+  <script>
+    (function () {
+      try {
+        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
+        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
+      } catch (error) { /* ignore */ }
+    })();
+  </script>
 </body>
 </html>
