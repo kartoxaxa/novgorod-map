@@ -6,6 +6,7 @@
   const archive = window.ARCHIVE_1785;
   const PUBLISHED_KEY = 'novgorod_map_published_1789';
   const MAPS_KEY = 'novgorod_map_saved_maps_v1';
+  const geo = window.NovgorodGeoIndex;
 
   function isFiniteNumber(value) {
     return Number.isFinite(Number(value));
@@ -27,10 +28,15 @@
 
   function isValidMapData(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.districts) || !Array.isArray(data.boundary)) return false;
-    const districtsOk = data.districts.every((district) => district && typeof district === 'object' &&
-      typeof district.name === 'string' &&
-      (!district.ring || isValidLine(district.ring)) &&
-      (!district.lines || (Array.isArray(district.lines) && district.lines.every(isValidLine))));
+    const districtsOk = data.districts.every((district) => {
+      if (!district || typeof district !== 'object' || typeof district.name !== 'string') return false;
+      // Некоторые импортированные слои хранят геометрию в rings/lines, а ring оставляют пустым/битым.
+      const usable = [];
+      if (Array.isArray(district.rings)) usable.push(...district.rings);
+      if (Array.isArray(district.lines)) usable.push(...district.lines);
+      if (!usable.length && district.ring) usable.push(district.ring);
+      return usable.every(isValidLine);
+    });
     return districtsOk && data.boundary.every(isValidLine);
   }
 
@@ -239,9 +245,11 @@
   }
 
   function matchesUezd(text) {
-    const needle = normalize(text);
-    return activeMapData().districts.find((district) =>
-      normalize(district.name) === needle || normalize(shortUezdName(district.name)) === needle);
+    const matches = geo.searchDistricts(text, mapVariants, 5);
+    return matches.find((entry) => {
+      const needle = normalize(text);
+      return normalize(entry.district.name) === needle || normalize(shortUezdName(entry.district.name)) === needle;
+    }) || matches[0] || null;
   }
 
   function uezdCentroid(ring) {
@@ -298,14 +306,14 @@
   function renderSelection(shouldPan) {
     if (activeUezd) {
       const ring = activeUezd.ring || (activeUezd.rings || [])[0];
-      if (isArchiveYear(Number(els.yearSlider.value)) && ring) {
+      if (currentMap && ring) {
         const layer = EvaMaps.polygon([ring], {
           color: '#7d2f24', weight: 4, opacity: 1,
           fillColor: activeUezd.fill || '#d8b184', fillOpacity: 0.42,
           interactive: false, clickable: false
         });
         replaceLayer(highlightSlot, layer);
-        activeModernArea = activeUezd.modernArea || '';
+        activeModernArea = activeUezd.modernArea || geo.detectModernArea(activeUezd) || '';
         if (shouldPan) fitRings([ring], 10);
         return activeUezd.name;
       }
@@ -316,14 +324,13 @@
     const lat = Number(activePlace.lat);
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) return '';
 
-    const year = Number(els.yearSlider.value);
     let rings = [];
     let style = null;
     let label = '';
     activeModernArea = '';
 
     // Подсвечиваем только контуры, загруженные из файлов пользователя (E:\карта_4\карта_4\файлы аксиомы).
-    if (isArchiveYear(year)) {
+    if (currentMap) {
       for (const district of activeMapData().districts) {
         const candidateRings = (district.rings || []).concat(district.ring ? [district.ring] : []);
         const hitRing = candidateRings.find((ring) => ringContains(lng, lat, ring));
@@ -331,7 +338,7 @@
           rings = [hitRing];
           style = { color: district.color, fillColor: district.fill };
           label = district.name;
-          activeModernArea = district.modernArea || '';
+          activeModernArea = district.modernArea || geo.detectModernArea(district) || geo.modernAreaAt(lng, lat) || activePlace.district || '';
           break;
         }
       }
@@ -464,10 +471,10 @@
     return best;
   }
 
-  function renderHistory(year) {
+  function renderHistory(year, forcedVariant) {
     const milestone = nearestMilestone(year);
-    const variant = mapForYear(year);
-    currentMap = variant;
+    const variant = forcedVariant || mapForYear(year);
+    currentMap = variant || null;
     els.yearValue.textContent = String(year);
     els.yearTitle.textContent = milestone.title;
 
@@ -481,13 +488,17 @@
       els.yearNote.textContent = ('Показана карта «' + variant.name + '» (' + variant.from + '–' + variant.to + '). ' + milestoneNote).trim();
       const layers = [];
       data.districts.forEach((district) => {
-        if (district.ring && district.fill) {
-          layers.push(EvaMaps.polygon([district.ring], {
+        const contours = Array.isArray(district.rings) && district.rings.length
+          ? district.rings
+          : (district.ring ? [district.ring] : []);
+        contours.forEach((ring) => {
+          if (!ring || !district.fill) return;
+          layers.push(EvaMaps.polygon([ring], {
             color: district.color, weight: 2, opacity: 0.95,
             fillColor: district.fill, fillOpacity: 0.18,
             interactive: false, clickable: false
           }));
-        }
+        });
         (district.lines || []).forEach((line) => {
           layers.push(EvaMaps.polyline(line, {
             color: district.color, weight: 3, opacity: 1,
@@ -533,6 +544,29 @@
     }
   }
 
+  function focusVariant(variant, requestedYear) {
+    if (!variant) {
+      const year = safeYear(requestedYear, START_YEAR);
+      els.yearInput.value = String(year);
+      els.yearSlider.value = String(Math.min(Math.max(year, firstYear), lastYear));
+      els.historyCard.classList.remove('is-collapsed');
+      renderHistory(Number(els.yearSlider.value));
+      return Number(els.yearSlider.value);
+    }
+    const sliderMin = Number(els.yearSlider.min) || firstYear;
+    const sliderMax = Number(els.yearSlider.max) || lastYear;
+    let year = safeYear(requestedYear, variant.from);
+    year = Math.min(Math.max(year, variant.from, sliderMin), variant.to, sliderMax);
+    if (year < variant.from || year > variant.to) {
+      year = Math.min(Math.max(variant.from, sliderMin), sliderMax, variant.to);
+    }
+    els.yearInput.value = String(year);
+    els.yearSlider.value = String(year);
+    els.historyCard.classList.remove('is-collapsed');
+    renderHistory(year, variant);
+    return year;
+  }
+
   els.yearSlider.addEventListener('input', () => renderHistory(Number(els.yearSlider.value)));
   els.closeHistory.addEventListener('click', () => els.historyCard.classList.add('is-collapsed'));
   els.historyCard.addEventListener('dblclick', () => els.historyCard.classList.remove('is-collapsed'));
@@ -547,40 +581,55 @@
   }
 
   function showLocalResult(place, what, year) {
-    els.historyCard.classList.remove('is-collapsed');
-    els.yearSlider.value = String(Math.min(Math.max(year, firstYear), lastYear));
-    renderHistory(Number(els.yearSlider.value));
+    const requestedYear = safeYear(year, START_YEAR);
+    const lng = Number(place.lon);
+    const lat = Number(place.lat);
+    const preferred = mapForYear(requestedYear);
+    const located = Number.isFinite(lng) && Number.isFinite(lat)
+      ? geo.locatePoint(lng, lat, mapVariants, preferred)
+      : null;
+    const targetYear = focusVariant(located ? located.variant : preferred, requestedYear);
     const areaLabel = showPlaceOnMap(place);
+    const range = located && located.variant ? located.variant.from + '\u2013' + located.variant.to : availableRanges();
+    const modernArea = (located && located.modernArea) || activeModernArea || place.district || '';
+
     showResult(`
       <span class="result-status result-status--ok">Найдено в справочнике: ${escapeHtml(place.region || 'Новгородская область')}</span>
       <h3>${escapeHtml(place.name)}</h3>
-      <p>${escapeHtml(place.kind)}${areaLabel ? ` · ${escapeHtml(areaLabel)}` : ''}</p>
-      ${activeModernArea ? `<p class="result-meta">Современная область: <strong>${escapeHtml(activeModernArea)}</strong>.</p>`
-        : `<p class="result-meta">Не попадает в загруженные контуры (${escapeHtml(availableRanges())}) — карта не перемещается.</p>`}
-      <p class="result-meta">Обращайтесь в архив: <strong>${escapeHtml(activeModernArea || 'Новгородская область')}</strong>.</p>
-      <p class="result-meta">${summaryLine(what, year)}</p>
+      <p>${escapeHtml(place.kind)}${place.district ? ` \u00b7 ${escapeHtml(place.district)}` : ''}</p>
+      ${areaLabel ? `<p class="result-meta">Исторический уезд/район: <strong>${escapeHtml(areaLabel)}</strong> \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 ${escapeHtml(range)}.</p>`
+        : `<p class="result-meta">Не попадает в загруженные контуры (${escapeHtml(range)}) \u2014 карта не перемещается.</p>`}
+      ${modernArea ? `<p class="result-meta">Современная область/район: <strong>${escapeHtml(modernArea)}</strong>.</p>` : ''}
+      <p class="result-meta">Обращайтесь в архив: <strong>${escapeHtml(modernArea || 'Новгородская область')}</strong>.</p>
+      <p class="result-meta">${summaryLine(what, targetYear)}</p>
     `);
   }
 
-  function showUezdResult(district) {
+  function showUezdResult(entry) {
+    const district = entry && entry.district ? entry.district : entry;
+    let variant = entry && entry.variant ? entry.variant : null;
+    if (!variant) {
+      const found = matchesUezd(district.name);
+      variant = found && found.variant ? found.variant : mapForYear(Number(els.yearInput.value));
+    }
     clearSelection();
     activeUezd = district;
     const requestedYear = parseInt(els.yearInput.value, 10);
     const requested = Number.isFinite(requestedYear) ? requestedYear : ARCHIVE_FROM;
-    const targetYear = mapForYear(requested) ? requested : (mapVariants[0] ? mapVariants[0].from : ARCHIVE_FROM);
-    els.yearInput.value = String(targetYear);
-    els.yearSlider.value = String(targetYear);
-    els.historyCard.classList.remove('is-collapsed');
-    renderHistory(targetYear);
-    fitRings([district.ring], 10);
+    const targetYear = focusVariant(variant || mapVariants[0], requested);
+    const ring = (Array.isArray(district.rings) && district.rings[0]) || district.ring;
+    if (ring && ring.length >= 2) fitRings([ring], 10);
     els.historyTitle.textContent = district.name;
-    activeModernArea = district.modernArea || '';
+    activeModernArea = district.modernArea || geo.detectModernArea(district) || '';
+    const range = (variant || currentMap)
+      ? (variant || currentMap).from + '\u2013' + (variant || currentMap).to
+      : ARCHIVE_FROM + '\u2013' + ARCHIVE_TO;
     showResult(`
-      <span class="result-status result-status--ok">Уезд из файлов ${currentMap ? currentMap.from + '–' + currentMap.to : ARCHIVE_FROM + '–' + ARCHIVE_TO} годов</span>
+      <span class="result-status result-status--ok">Уезд из файлов ${escapeHtml(range)} годов</span>
       <h3>${escapeHtml(district.name)}</h3>
       <p>\u041a\u043e\u043d\u0442\u0443\u0440 \u043d\u0430\u0440\u0438\u0441\u043e\u0432\u0430\u043d \u043f\u043e \u0432\u0430\u0448\u0438\u043c \u0444\u0430\u0439\u043b\u0430\u043c; \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u0443\u0435\u0437\u0434 \u043f\u043e\u0434\u0441\u0432\u0435\u0447\u0435\u043d.</p>
-      <p class="result-meta">\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c \u0434\u043b\u044f \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u044f: <strong>${escapeHtml(district.modernArea || '\u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')}</strong>.</p>
-      <p class="result-meta">\u0412\u0441\u0435 10 \u0443\u0435\u0437\u0434\u043e\u0432 \u0438 \u0438\u0445 \u043f\u043e\u0434\u043f\u0438\u0441\u0438 \u0432\u0438\u0434\u043d\u044b \u043d\u0430 \u043a\u0430\u0440\u0442\u0435. \u0413\u043e\u0440\u043e\u0434 \u0432\u043d\u0435 \u0441\u0442\u0430\u0440\u044b\u0445 \u043a\u043e\u043d\u0442\u0443\u0440\u043e\u0432 \u043d\u0435 \u043f\u043e\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f.</p>
+      <p class="result-meta">\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c \u0434\u043b\u044f \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u044f: <strong>${escapeHtml(activeModernArea || '\u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')}</strong>.</p>
+      <p class="result-meta">\u0413\u043e\u0440\u043e\u0434 \u0432\u043d\u0435 \u0441\u0442\u0430\u0440\u044b\u0445 \u043a\u043e\u043d\u0442\u0443\u0440\u043e\u0432 \u043d\u0435 \u043f\u043e\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f.</p>
       <p class="result-meta">${summaryLine('\u0443\u0435\u0437\u0434', targetYear)}</p>
     `);
   }
@@ -621,24 +670,41 @@
     const name = placeName(item);
     els.historyCard.classList.remove('is-collapsed');
 
+    const lng = Number(item.lon);
+    const lat = Number(item.lat);
+    const hasCoords = Number.isFinite(lng) && Number.isFinite(lat);
+    const requestedYear = safeYear(year, START_YEAR);
+    const located = hasCoords
+      ? geo.locatePoint(lng, lat, mapVariants, mapForYear(requestedYear))
+      : null;
     let historicLabel = '';
-    if (Number.isFinite(Number(item.lon)) && Number.isFinite(Number(item.lat))) {
-      historicLabel = showPlaceOnMap({
+    let shownYear = requestedYear;
+    if (hasCoords) {
+      shownYear = focusVariant(located ? located.variant : mapForYear(requestedYear), requestedYear);
+      activePlace = {
         name: name,
         kind: '\u043d\u0430\u0441\u0435\u043b\u0451\u043d\u043d\u044b\u0439 \u043f\u0443\u043d\u043a\u0442',
         district: county,
-        lon: Number(item.lon),
-        lat: Number(item.lat)
-      });
+        lon: lng,
+        lat: lat
+      };
+      activeModernArea = located ? located.modernArea : geo.modernAreaAt(lng, lat);
+      historicLabel = renderSelection();
+      if (!historicLabel && located && located.district) {
+        historicLabel = located.district.name;
+        activeModernArea = located.modernArea;
+      }
     } else {
       clearSelection();
       els.historyTitle.textContent = `${name} \u2014 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u044b \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u044b`;
     }
 
-    const hasCoords = Number.isFinite(Number(item.lon)) && Number.isFinite(Number(item.lat));
+    const range = (located && located.variant)
+      ? located.variant.from + '\u2013' + located.variant.to
+      : availableRanges();
     const historicLine = historicLabel
-      ? `<p class="result-meta">Исторический уезд: <strong>${escapeHtml(historicLabel)}</strong>${activeModernArea ? ` (ныне ${escapeHtml(activeModernArea)})` : ''}.</p>`
-      : hasCoords ? `<p class="result-meta">Точка не попадает ни в один контур ${currentMap ? currentMap.from + '–' + currentMap.to : ARCHIVE_FROM + '–' + ARCHIVE_TO} годов из файлов — карта не перемещается, маркер не ставится.</p>` : '';
+      ? `<p class="result-meta">Исторический уезд: <strong>${escapeHtml(historicLabel)}</strong>${activeModernArea ? ` (\u043d\u044b\u043d\u0435 ${escapeHtml(activeModernArea)})` : ''}${located && located.variant ? ` \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 ${escapeHtml(range)}` : ''}.</p>`
+      : hasCoords ? `<p class="result-meta">\u0422\u043e\u0447\u043a\u0430 \u043d\u0435 \u043f\u043e\u043f\u0430\u0434\u0430\u0435\u0442 \u043d\u0438 \u0432 \u043e\u0434\u0438\u043d \u043a\u043e\u043d\u0442\u0443\u0440 ${escapeHtml(range)} \u0438\u0437 \u0444\u0430\u0439\u043b\u043e\u0432 \u2014 \u043a\u0430\u0440\u0442\u0430 \u043d\u0435 \u043f\u0435\u0440\u0435\u043c\u0435\u0449\u0430\u0435\u0442\u0441\u044f, \u043c\u0430\u0440\u043a\u0435\u0440 \u043d\u0435 \u0441\u0442\u0430\u0432\u0438\u0442\u0441\u044f.</p>` : '';
 
     if (inside) {
       showResult(`
@@ -647,7 +713,7 @@
         <p class="result-meta">${escapeHtml(item.display_name)}</p>
         ${historicLine}
         <p>\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432 \u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u043e\u0439 \u043e\u0431\u043b\u0430\u0441\u0442\u0438.</p>
-        <p class="result-meta">${summaryLine(what, year)}</p>
+        <p class="result-meta">${summaryLine(what, shownYear)}</p>
       `);
       return;
     }
@@ -659,7 +725,7 @@
       <p><strong>\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u0440\u0435\u0433\u0438\u043e\u043d:</strong> ${escapeHtml(state)}${county ? ' \xb7 ' + escapeHtml(county) : ''}.</p>
       ${historicLine}
       <p>\u041e\u0431\u0440\u0430\u0449\u0430\u0439\u0442\u0435\u0441\u044c \u0432 \u0430\u0440\u0445\u0438\u0432: <strong>${escapeHtml(state)}</strong>${county ? `, \u0443\u0442\u043e\u0447\u043d\u0438\u0442\u0435 ${escapeHtml(county)}` : ''}.</p>
-      <p class="result-meta">${summaryLine(what, year)}</p>
+      <p class="result-meta">${summaryLine(what, shownYear)}</p>
     `);
   }
 
@@ -728,30 +794,10 @@
       return;
     }
 
-    const placeExact = [], placeStarts = [], placeContains = [];
-    for (const place of settlements) {
-      const name = normalize(place.name);
-      if (name === query) placeExact.push(place);
-      else if (name.startsWith(query)) placeStarts.push(place);
-      else if (name.indexOf(query) !== -1) placeContains.push(place);
-      if (placeExact.length + placeStarts.length + placeContains.length > 60) break;
-    }
-
-    const uezdExact = [], uezdStarts = [], uezdContains = [];
-    for (const district of activeMapData().districts) {
-      const full = normalize(district.name);
-      const short = normalize(shortUezdName(district.name));
-      if (full === query || short === query) uezdExact.push(district);
-      else if (full.startsWith(query) || short.startsWith(query)) uezdStarts.push(district);
-      else if (full.indexOf(query) !== -1 || short.indexOf(query) !== -1) uezdContains.push(district);
-    }
-
-    const item = (type, value) => type === 'uezd' ? { type: 'uezd', district: value } : { type: 'place', place: value };
-    suggestionItems = []
-      .concat(placeExact.map((v) => item('place', v)), uezdExact.map((v) => item('uezd', v)))
-      .concat(placeStarts.map((v) => item('place', v)), uezdStarts.map((v) => item('uezd', v)))
-      .concat(placeContains.map((v) => item('place', v)), uezdContains.map((v) => item('uezd', v)))
-      .slice(0, 12);
+    // Поиск идёт по ВСЕМ загруженным картам, а не только по активному году.
+    const places = geo.searchPlaces(query, mapVariants, settlements, 10);
+    const districts = geo.searchDistricts(query, mapVariants, 6);
+    suggestionItems = places.concat(districts).slice(0, 12);
     activeIndex = 0;
 
     if (!suggestionItems.length) {
@@ -764,11 +810,16 @@
     }
 
     els.suggestions.innerHTML = suggestionItems.map((entry, index) => {
-      const label = entry.type === 'uezd' ? entry.district.name : entry.place.name;
-      const detail = entry.type === 'uezd'
-        ? `\u0423\u0435\u0437\u0434 ${escapeHtml(entry.district.yearFrom || 1789)}\u2013${escapeHtml(entry.district.yearTo || 1919)} \u00b7 ${escapeHtml(entry.district.modernArea || '\u043e\u0431\u043b\u0430\u0441\u0442\u044c \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')}`
-        : `${escapeHtml(entry.place.kind)} \u00b7 ${escapeHtml(entry.place.district)}${entry.place.region ? ' \u00b7 ' + escapeHtml(entry.place.region) : ''}`;
-      return `<button class="suggestion${entry.type === 'uezd' ? ' suggestion--uezd' : ''}${index === activeIndex ? ' is-active' : ''}" type="button" role="option" data-index="${index}">
+      const isDistrict = entry.type === 'uezd';
+      const label = isDistrict ? entry.district.name : entry.place.name;
+      const range = entry.variant ? entry.variant.from + '\u2013' + entry.variant.to : availableRanges();
+      const area = isDistrict
+        ? (entry.district.modernArea || geo.detectModernArea(entry.district) || '\u043e\u0431\u043b\u0430\u0441\u0442\u044c \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430')
+        : entry.place.district;
+      const detail = isDistrict
+        ? `\u0423\u0435\u0437\u0434 \u043d\u0430 \u043a\u0430\u0440\u0442\u0435 ${escapeHtml(range)} \u00b7 ${escapeHtml(area)}`
+        : `${escapeHtml(entry.place.kind)} \u00b7 ${escapeHtml(area || '\u0440\u0430\u0439\u043e\u043d \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d')}${entry.district ? ` \u00b7 ${escapeHtml(entry.district.name)} (${escapeHtml(range)})` : ''}`;
+      return `<button class="suggestion${isDistrict ? ' suggestion--uezd' : ''}${index === activeIndex ? ' is-active' : ''}" type="button" role="option" data-index="${index}">
         <strong>${highlightName(label, els.placeInput.value)}</strong>
         <small>${detail}</small>
       </button>`;
@@ -783,13 +834,13 @@
     if (entry.type === 'uezd') {
       els.placeInput.value = entry.district.name;
       hideSuggestions();
-      showUezdResult(entry.district);
+      showUezdResult(entry);
       return;
     }
     const place = entry.place;
     els.placeInput.value = place.name;
     hideSuggestions();
-    showLocalResult(place, '', Number(els.yearInput.value) || START_YEAR);
+    showLocalResult(place, '', entry.variant ? entry.variant.from : (Number(els.yearInput.value) || START_YEAR));
   }
 
   els.placeInput.addEventListener('input', updateSuggestions);

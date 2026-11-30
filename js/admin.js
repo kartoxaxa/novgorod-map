@@ -202,6 +202,7 @@
   }
 
   function saveToSite() {
+    const detected = autoDetectModernAreas();
     const built = buildExport();
     if (!built.data.districts.length && !built.data.boundary.length && !built.data.patches.length) {
       window.alert('Нечего сохранять: нет ни уездов, ни границы, ни загруженных областей.');
@@ -214,7 +215,8 @@
       saveEditorMapId(saved.id);
       localStorage.setItem(ACTIVE_KEY, saved.id);
       markClean();
-      const message = 'Все корректно сохранилось на сайте (' + built.id + '). Перезагрузите map.html, чтобы увидеть карту.';
+      const autoText = detected.length ? ' Определены районы: ' + detected.map((item) => item.text).join(' ') : '';
+      const message = 'Все корректно сохранилось на сайте (' + built.id + '). Перезагрузите map.html, чтобы увидеть карту.' + autoText;
       setValidation([{ text: message, warn: false }]);
       showToast(message, 5000);
     } catch (error) {
@@ -1915,8 +1917,40 @@
     });
   }
 
+  // При сохранении/проверке автоматически определяем современный район уезда
+  // по контуру слоя — чтобы подсказка не зависела от ручного ввода.
+  function autoDetectModernAreas() {
+    const geo = window.NovgorodGeoIndex;
+    if (!geo || !Array.isArray(window.NOVGOROD_DISTRICTS)) return [];
+    const detected = [];
+    state.layers.forEach((layer) => {
+      if (layer.role !== 'uezd' || layer.modernArea || !layer.shapes || !layer.shapes.length) return;
+      const rings = [];
+      const lines = [];
+      layer.shapes.forEach((shape) => {
+        const points = shape.points || [];
+        if (points.length < 2) return;
+        if (points.length >= 3 && (shape.type === 'region' || isClosedRing(points))) rings.push(points);
+        else lines.push(points);
+      });
+      const area = geo.detectModernArea({
+        name: layer.name,
+        modernArea: '',
+        label: layer.label || null,
+        rings: rings,
+        lines: lines
+      });
+      if (!area) return;
+      layer.modernArea = area;
+      if (selectedLayerId === layer.id && els.layerModernArea) els.layerModernArea.value = area;
+      detected.push({ text: 'Уезд «' + layer.name + '»: определён район «' + area + '».', warn: false });
+    });
+    if (detected.length) saveState();
+    return detected;
+  }
+
   function validateAll() {
-    const issues = [];
+    const issues = autoDetectModernAreas();
     if (!state.layers.length) issues.push({ text: 'Нет загруженных слоёв.', warn: true });
 
     state.layers.forEach((layer) => {
