@@ -8,6 +8,11 @@
   const MAPS_KEY = 'novgorod_map_saved_maps_v1';
   const geo = window.NovgorodGeoIndex;
 
+  function safeYear(value, fallback) {
+    const year = Number(value);
+    return Number.isFinite(year) ? Math.trunc(year) : fallback;
+  }
+
   function isValidMapData(data) {
     return !!(data && Array.isArray(data.districts) && Array.isArray(data.boundary));
   }
