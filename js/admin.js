@@ -1957,6 +1957,10 @@
       if (layer.role === 'uezd' && !layer.modernArea) {
         issues.push({ text: 'Уезд «' + layer.name + '» без современной области — подсказка будет пустой.', warn: true });
       }
+      if (layer.role === 'uezd' && !layer.shapes.some((shape) =>
+        (shape.points || []).length >= 3 && (shape.type === 'region' || isClosedRing(shape.points)))) {
+        issues.push({ text: 'Уезд «' + layer.name + '»: нет замкнутого контура — поиск по точке и подсветка не работают. Подпись здесь не поможет.', warn: true });
+      }
       layer.shapes.forEach((shape, index) => {
         const points = shape.points || [];
         if (points.length < 2) {
@@ -2002,6 +2006,13 @@
       const rings = layer.shapes
         .filter((shape) => shape.type === 'region')
         .map((shape) => closeRing(shape.points));
+      // Импортированные замкнутые полилинии тоже дают полноценный контур:
+      // без них поиск по точке не определяет район, хотя линия видна на карте.
+      layer.shapes.forEach((shape) => {
+        if (shape.type !== 'region' && shape.points.length >= 3 && isClosedRing(shape.points)) {
+          rings.push(shape.points.slice());
+        }
+      });
       const lines = layer.shapes
         .filter((shape) => shape.type !== 'region' && shape.points.length >= 2)
         .map((shape) => shape.points);

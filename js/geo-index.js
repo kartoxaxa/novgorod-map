@@ -69,10 +69,27 @@
     return pointInRing(centroid[0], centroid[1], ring) ? centroid : average;
   }
 
+  function isClosedRing(points) {
+    return Array.isArray(points) && points.length >= 4 &&
+      Array.isArray(points[0]) && Array.isArray(points[points.length - 1]) &&
+      points[0][0] === points[points.length - 1][0] &&
+      points[0][1] === points[points.length - 1][1];
+  }
+
   function districtRings(district) {
     if (!district || typeof district !== 'object') return [];
-    const rings = Array.isArray(district.rings) ? district.rings.slice() : [];
-    if (Array.isArray(district.ring) && district.ring.length) rings.unshift(district.ring);
+    const rings = [];
+    const seen = new Set();
+    function add(ring) {
+      if (!isClosedRing(ring) || seen.has(ring)) return;
+      seen.add(ring);
+      rings.push(ring);
+    }
+    if (Array.isArray(district.ring)) add(district.ring);
+    if (Array.isArray(district.rings)) district.rings.forEach(add);
+    // Импортированные замкнутые полилинии тоже являются контурами: без этого
+    // поиск по точке не находил районы, нарисованные линиями, а не заливкой.
+    if (Array.isArray(district.lines)) district.lines.forEach(add);
     return rings;
   }
 
