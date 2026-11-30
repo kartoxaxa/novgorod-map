@@ -92,6 +92,33 @@
     .page-about main > section > :last-child { margin-bottom: 0; }
 
     /* Блок "О проекте" */
+    .page-about .about-lead {
+      --lead-shade: .08;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 66.667vw;
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(26,29,30,.28) 0%,
+          rgba(26,29,30,.16) 35%,
+          rgba(26,29,30,.55) 72%,
+          var(--gano-page-color) 100%
+        ),
+        url("images/about.jpg") center top / 100% auto no-repeat;
+      background-color: var(--gano-page-color);
+    }
+    .page-about .about-lead::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background: rgba(26,29,30, var(--lead-shade));
+      pointer-events: none;
+    }
+    .page-about .about-lead > * { position: relative; z-index: 1; }
     .about-lead .section-head { max-width: none; margin: 0 auto; text-align: center; }
     .about-lead h1 { font-size: clamp(24px, 3.1vw, 44px); white-space: nowrap; }
     .about-lead p { font-size: clamp(11px, 1.05vw, 15px); line-height: 1.75; white-space: nowrap; }
@@ -145,34 +172,59 @@
     .about-timeline-head p { font-size: clamp(11px, 1.05vw, 15px); white-space: nowrap; text-align: center; }
     .about-timeline-head h2 { white-space: nowrap; }
 
-    /* Карточки возможностей */
+    /* Карточки: единая структура и выравнивание */
+    .page-about .feature-grid,
+    .page-about .about-sources,
+    .about-timeline-captions {
+      display: grid;
+      grid-auto-rows: 1fr;
+      align-items: stretch;
+      gap: 20px;
+    }
     .page-about .feature-card,
     .page-about .card {
-      border: 1px solid var(--gano-border);
-      border-radius: var(--about-radius);
-      background: #fff;
-      box-shadow: none;
-    }
-    .page-about .feature-grid { align-items: stretch; gap: 14px; }
-    .page-about .feature-card {
       display: flex;
       flex-direction: column;
-      padding: 16px 18px;
+      gap: 10px;
+      padding: 24px;
+      border: 1px solid #3b4046;
+      border-radius: 14px;
+      background: #212428;
+      box-shadow: none;
+      text-align: left;
     }
-    .page-about .feature-card h3 {
-      margin: 0 0 10px;
-      color: var(--gano-blue);
+    .page-about .feature-card > h3,
+    .page-about .card > h2 {
+      margin: 0;
+      min-height: 2.4em;
+      color: #e0b968;
       font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1.2;
       text-align: center;
     }
-    .page-about .feature-card p { flex: 1; margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
-    .page-about .feature-card a {
-      display: block;
-      margin-top: 12px;
-      color: var(--gano-link-strong);
-      font-weight: 400;
+    .page-about .feature-card > p,
+    .page-about .card > p {
+      flex: 1;
+      margin: 0;
+      max-width: 65ch;
+      color: #ece6d8;
+      font-size: 17px;
+      line-height: 1.6;
+      text-align: left;
     }
-    .page-about .feature-card a:hover { color: var(--gano-link-hover); }
+    .page-about .feature-card > a,
+    .page-about .card > a {
+      align-self: flex-start;
+      margin-top: 0;
+      color: #e0b968;
+      font-size: 14px;
+      font-weight: 400;
+      text-align: left;
+    }
+    .page-about .feature-card > a:hover,
+    .page-about .card > a:hover { color: #e0b968; text-decoration: underline; }
 
     /* Хронология — цветная шкала 1785–1945 */
     .about-timeline-section {
@@ -213,39 +265,36 @@
     .about-timeline-years span:nth-child(4) { grid-column: 4; }
     .about-timeline-years span:nth-child(5) { grid-column: 4; justify-self: end; }
     .about-timeline-captions {
-      display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
       margin-top: 14px;
     }
     .about-era-caption {
-      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 24px;
       background: var(--era-panel);
       border: 1px solid var(--era-line);
-      border-radius: var(--about-radius);
+      border-radius: 14px;
+      text-align: left;
     }
     .about-era-caption strong {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--era-color);
-      font-size: 13px;
+      margin: 0;
+      color: #e0b968;
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      font-size: 24px;
       font-weight: 400;
-    }
-    .about-era-caption strong::before {
-      content: "";
-      flex: 0 0 auto;
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      background: var(--era-color);
+      line-height: 1.2;
+      text-align: center;
     }
     .about-era-caption span {
-      display: block;
-      margin-top: 6px;
-      color: var(--era-text);
-      font-size: 12px;
-      line-height: 1.5;
+      flex: 1;
+      color: #ece6d8;
+      font-size: 17px;
+      line-height: 1.6;
+      text-align: justify;
+      text-align-last: left;
+      hyphens: none;
     }
     .about-timeline-section .about-note {
       border-left-color: var(--era-green);
@@ -255,13 +304,7 @@
     }
 
     /* Источники */
-    .about-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    .page-about .card h2 {
-      color: var(--gano-blue);
-      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    }
-    .page-about .card p { color: var(--gano-text); }
-    .about-sources .card h2 { text-align: center; }
+    .about-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .about-note {
       margin-top: 18px;
       padding: 16px 18px;
@@ -294,8 +337,12 @@
       .page-about { --section-gap: 40px; }
       .page-about .site-header { height: auto; flex-wrap: wrap; padding: 10px 16px; }
       .about-lead h1 { font-size: 24px; }
-      .about-timeline-captions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .about-sources { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .page-about .feature-grid,
+      .page-about .about-sources,
+      .about-timeline-captions { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -380,21 +427,21 @@
           <span>1945</span>
         </div>
         <div class="about-timeline-captions">
-          <div class="about-era-caption" style="--era-color: var(--era-yellow)">
-            <strong>Частично</strong>
-            <span>1785–1789: фрагмент карты, уездов нет</span>
+          <div class="about-era-caption">
+            <strong>1785–1789</strong>
+            <span>Фрагмент карты, уездов нет</span>
           </div>
-          <div class="about-era-caption" style="--era-color: var(--era-green)">
-            <strong>Полная карта</strong>
-            <span>1789–1919: десять уездов и их границы</span>
+          <div class="about-era-caption">
+            <strong>1789–1919</strong>
+            <span>Десять уездов и их границы</span>
           </div>
-          <div class="about-era-caption" style="--era-color: var(--era-brass)">
-            <strong>Только граница</strong>
-            <span>1919–1926: общая граница области</span>
+          <div class="about-era-caption">
+            <strong>1919–1926</strong>
+            <span>Общая граница области</span>
           </div>
-          <div class="about-era-caption" style="--era-color: var(--era-gray)">
-            <strong>В планах</strong>
-            <span>1926–1945: уезды и подписи из архивов</span>
+          <div class="about-era-caption">
+            <strong>1926–1945</strong>
+            <span>Уезды и подписи из архивов</span>
           </div>
         </div>
       </div>
@@ -456,6 +503,30 @@
         var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
         document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
       } catch (error) { /* ignore */ }
+    })();
+  </script>
+  <script>
+    (function () {
+      var lead = document.querySelector('.about-lead');
+      if (!lead) { return; }
+
+      var ticking = false;
+      function updateShade() {
+        var rect = lead.getBoundingClientRect();
+        var progress = Math.min(1, Math.max(0, -rect.top / Math.max(rect.height, 1)));
+        lead.style.setProperty('--lead-shade', (0.08 + progress * 0.82).toFixed(3));
+        ticking = false;
+      }
+      function requestShadeUpdate() {
+        if (!ticking) {
+          window.requestAnimationFrame(updateShade);
+          ticking = true;
+        }
+      }
+
+      updateShade();
+      window.addEventListener('scroll', requestShadeUpdate, { passive: true });
+      window.addEventListener('resize', requestShadeUpdate);
     })();
   </script>
 </body>
