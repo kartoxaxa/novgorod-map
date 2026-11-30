@@ -115,12 +115,45 @@
     return clean.concat([first.slice()]);
   }
 
+  function looksLikeDistrictName(name) {
+    const value = normalize(name);
+    return value.indexOf('уезд') >= 0 || value.indexOf('uezd') >= 0 ||
+      value.indexOf('район') >= 0 || value.indexOf('raion') >= 0 ||
+      value.indexOf('district') >= 0;
+  }
+
   // Приводим уже сохранённые карты к виду, пригодному для поиска по точке.
-  // Раньше незамкнутые полилинии уездов/районов игнорировались, и поиск
-  // ничего не находил даже тогда, когда контур был виден на карте.
+  // Раньше незамкнутые полилинии уездов/районов игнорировались, а слои
+  // «Область района N» попадали в patches и вообще не участвовали в поиске.
   function normalizeMapData(data) {
     if (!data || !Array.isArray(data.districts)) return data;
-    const districts = data.districts.map((district) => {
+    let districts = data.districts.slice();
+    let patches = Array.isArray(data.patches) ? data.patches.slice() : [];
+    const existingNames = new Set(districts.map((district) => normalize(district && district.name)));
+    const converted = [];
+    patches.forEach((patch) => {
+      if (!patch || !looksLikeDistrictName(patch.name)) return;
+      if (existingNames.has(normalize(patch.name))) return;
+      const points = Array.isArray(patch.points) ? patch.points : [];
+      if (points.length < 3) return;
+      existingNames.add(normalize(patch.name));
+      converted.push({
+        name: patch.name,
+        shortName: patch.shortName || patch.name,
+        modernArea: patch.modernArea || '',
+        color: patch.color,
+        fill: patch.fill,
+        ring: [],
+        rings: [],
+        lines: [points]
+      });
+    });
+    if (converted.length) {
+      districts = districts.concat(converted);
+      const convertedNames = new Set(converted.map((district) => normalize(district.name)));
+      patches = patches.filter((patch) => !convertedNames.has(normalize(patch && patch.name)));
+    }
+    districts = districts.map((district) => {
       if (!district || typeof district !== 'object') return district;
       const rings = [];
       const seen = new Set();
@@ -148,7 +181,7 @@
         lines: lines
       });
     });
-    return Object.assign({}, data, { districts: districts });
+    return Object.assign({}, data, { districts: districts, patches: patches });
   }
 
   function districtPoint(district) {
