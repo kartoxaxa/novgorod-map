@@ -93,6 +93,64 @@
     return rings;
   }
 
+  function dedupePoints(points) {
+    if (!Array.isArray(points)) return [];
+    const result = [];
+    points.forEach((point) => {
+      if (!Array.isArray(point) || point.length < 2) return;
+      const current = [Number(point[0]), Number(point[1])];
+      if (!Number.isFinite(current[0]) || !Number.isFinite(current[1])) return;
+      const previous = result[result.length - 1];
+      if (!previous || previous[0] !== current[0] || previous[1] !== current[1]) result.push(current);
+    });
+    return result;
+  }
+
+  function ensureClosed(points) {
+    const clean = dedupePoints(points);
+    if (clean.length < 3) return clean;
+    const first = clean[0];
+    const last = clean[clean.length - 1];
+    if (first[0] === last[0] && first[1] === last[1]) return clean;
+    return clean.concat([first.slice()]);
+  }
+
+  // Приводим уже сохранённые карты к виду, пригодному для поиска по точке.
+  // Раньше незамкнутые полилинии уездов/районов игнорировались, и поиск
+  // ничего не находил даже тогда, когда контур был виден на карте.
+  function normalizeMapData(data) {
+    if (!data || !Array.isArray(data.districts)) return data;
+    const districts = data.districts.map((district) => {
+      if (!district || typeof district !== 'object') return district;
+      const rings = [];
+      const seen = new Set();
+      function addRing(points) {
+        const ring = ensureClosed(points);
+        if (ring.length < 4) return;
+        const key = ring.map((point) => point[0] + ',' + point[1]).join(';');
+        if (seen.has(key)) return;
+        seen.add(key);
+        rings.push(ring);
+      }
+      if (Array.isArray(district.ring)) addRing(district.ring);
+      if (Array.isArray(district.rings)) district.rings.forEach(addRing);
+      if (Array.isArray(district.lines)) {
+        district.lines.forEach((line) => {
+          if (Array.isArray(line) && line.length >= 3) addRing(line);
+        });
+      }
+      const lines = (Array.isArray(district.lines) ? district.lines : [])
+        .map((line) => dedupePoints(line))
+        .filter((line) => line.length >= 2);
+      return Object.assign({}, district, {
+        ring: rings[0] || (Array.isArray(district.ring) ? ensureClosed(district.ring) : []),
+        rings: rings,
+        lines: lines
+      });
+    });
+    return Object.assign({}, data, { districts: districts });
+  }
+
   function districtPoint(district) {
     if (!district || typeof district !== 'object') return null;
     if (Array.isArray(district.label) && district.label.length >= 2) return district.label;
@@ -315,6 +373,7 @@
     boundsOf: boundsOf,
     modernAreaAt: modernAreaAt,
     detectModernArea: detectModernArea,
+    normalizeMapData: normalizeMapData,
     districtPoint: districtPoint,
     findDistrictAt: findDistrictAt,
     locateAll: locateAll,

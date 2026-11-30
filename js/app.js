@@ -7,6 +7,9 @@
   const PUBLISHED_KEY = 'novgorod_map_published_1789';
   const MAPS_KEY = 'novgorod_map_saved_maps_v1';
   const geo = window.NovgorodGeoIndex;
+  const normalizeMapData = geo && typeof geo.normalizeMapData === 'function'
+    ? geo.normalizeMapData
+    : (data) => data;
 
   function safeYear(value, fallback) {
     const year = Number(value);
@@ -22,7 +25,7 @@
       const raw = localStorage.getItem(PUBLISHED_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      return isValidMapData(data) ? data : null;
+      return isValidMapData(data) ? normalizeMapData(data) : null;
     } catch (error) {
       console.warn('Не удалось загрузить сохранённую карту', error);
       return null;
@@ -34,9 +37,15 @@
       const list = JSON.parse(localStorage.getItem(MAPS_KEY) || '[]');
       if (!Array.isArray(list)) return [];
       const variants = [];
+      let changed = false;
       list.forEach((item) => {
-        const data = item && item.data;
+        const rawData = item && item.data;
+        const data = normalizeMapData(rawData);
         if (!isValidMapData(data)) return;
+        if (JSON.stringify(data) !== JSON.stringify(rawData)) {
+          item.data = data;
+          changed = true;
+        }
         const from = Number(data.yearFrom || item.yearFrom || data.year || 1789);
         const to = Number(data.yearTo || item.yearTo || from);
         variants.push({
@@ -47,6 +56,9 @@
           data: data
         });
       });
+      // Миграция старых сохранённых карт: замкнутые кольца появляются сразу,
+      // без повторного сохранения карты в админке.
+      if (changed) localStorage.setItem(MAPS_KEY, JSON.stringify(list));
       return variants.sort((a, b) => a.from - b.from || a.to - b.to);
     } catch (error) {
       return [];
@@ -56,7 +68,7 @@
   function loadStaticVariants() {
     const variants = [];
     ['ARCHIVE_1919'].forEach((key) => {
-      const data = window[key];
+      const data = normalizeMapData(window[key]);
       if (!isValidMapData(data)) return;
       const from = Number(data.yearFrom || data.year || 1789);
       const to = Number(data.yearTo || from);
@@ -72,7 +84,7 @@
   }
 
   const published = loadPublishedArchive();
-  const defaultData = published || window.ARCHIVE_1789;
+  const defaultData = published || normalizeMapData(window.ARCHIVE_1789);
   const ARCHIVE_FROM = Number((defaultData && (defaultData.yearFrom || defaultData.year)) || 1789);
   const ARCHIVE_TO = Number((defaultData && defaultData.yearTo) || 1919);
   const collectedVariants = loadSavedVariants().concat(loadStaticVariants());

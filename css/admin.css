@@ -216,6 +216,16 @@ body.page-admin { overflow: hidden; }
   cursor: pointer;
 }
 .admin-modal .admin-actions { justify-content: flex-end; }
+.auto-json-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  cursor: pointer;
+}
+.auto-json-toggle input { accent-color: var(--accent); }
 .diagnostics-json {
   width: 100%;
   margin-top: 10px;
