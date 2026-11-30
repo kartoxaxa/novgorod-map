@@ -78,6 +78,17 @@
     }
     .page-about .section-head p { margin: 0; color: #cfd5d9; }
 
+    /* Выравнивание текста по краям */
+    .page-about main > section:not(:last-child) p,
+    .page-about .about-note,
+    .page-about .about-era-caption span {
+      text-align: justify;
+      text-align-last: left;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+
     .page-about .section { padding: var(--section-gap) 7vw; }
 
     /* Границы между разделами */
