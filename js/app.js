@@ -160,7 +160,9 @@
     settingsPanel: $('settingsPanel'),
     zoomPosition: $('zoomPosition'),
     showScale: $('showScale'),
-    showHistory: $('showHistory')
+    showHistory: $('showHistory'),
+    showLegend: $('showLegend'),
+    legendCard: $('legendCard')
   };
 
   const MAP_CENTER = [31.19785, 58.71425];
@@ -410,10 +412,11 @@
   els.yearTicks.innerHTML = milestones.map((item) => `<span>${item.year}</span>`).join('');
 
   const layersButton = document.querySelector('[data-tool="layers"]');
-  if (layersButton) {
+  if (layersButton && els.legendCard) {
     layersButton.addEventListener('click', () => {
-      const legend = document.querySelector('.legend-card');
-      if (legend) legend.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const shouldShow = els.legendCard.hidden;
+      els.legendCard.hidden = !shouldShow;
+      if (els.showLegend) els.showLegend.checked = shouldShow;
     });
   }
 
@@ -447,6 +450,11 @@
       els.historyCard.hidden = !els.showHistory.checked;
     });
   }
+  if (els.showLegend && els.legendCard) {
+    els.showLegend.addEventListener('change', () => {
+      els.legendCard.hidden = !els.showLegend.checked;
+    });
+  }
 
   function nearestMilestone(year) {
     let best = milestones[0];
@@ -454,7 +462,7 @@
     return best;
   }
 
-  function renderHistory(year, forcedVariant) {
+  function renderHistory(year, forcedVariant, preserveView) {
     const milestone = nearestMilestone(year);
     const variant = forcedVariant || mapForYear(year);
     currentMap = variant || null;
@@ -512,7 +520,9 @@
         }
       });
       replaceLayer(historySlot, EvaMaps.layerGroup(layers));
-      map.fitBounds(data.view || defaultData.view, { maxZoom: 8, padding: [24, 24] });
+      // При движении ползунка сохраняем зум/центр, к которому пользователь зумился.
+      // Поиск и выбор года через форму по-прежнему центрируют карту.
+      if (!preserveView) map.fitBounds(data.view || defaultData.view, { maxZoom: 8, padding: [24, 24] });
       redrawSlots();
     } else {
       replaceLayer(labelSlot, null);
@@ -549,7 +559,7 @@
     return year;
   }
 
-  els.yearSlider.addEventListener('input', () => renderHistory(Number(els.yearSlider.value)));
+  els.yearSlider.addEventListener('input', () => renderHistory(Number(els.yearSlider.value), null, true));
   els.closeHistory.addEventListener('click', () => els.historyCard.classList.add('is-collapsed'));
   els.historyCard.addEventListener('dblclick', () => els.historyCard.classList.remove('is-collapsed'));
 

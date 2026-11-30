@@ -329,13 +329,6 @@ button { font: inherit; cursor: pointer; }
 }
 .legend-swatch { display: inline-block; width: 20px; height: 12px; margin-right: 10px; border-radius: 4px; background: #c45542; vertical-align: middle; }
 .legend-foot { margin: 12px 0 0; color: var(--ink-soft); font-size: 11px; }
-.news-item { padding: 10px 0; border-top: 1px solid var(--line); }
-.news-item time { color: var(--accent); font-size: 10px; font-weight: 600; }
-.news-item h3 { margin: 4px 0 0; font-size: 12px; line-height: 1.35; }
-.news-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 11px; }
-.link-button:hover { text-decoration: underline; }
-
 .map-column { position: relative; height: 100%; min-height: 0; overflow: hidden; background: #e8ddcd; }
 #map { position: absolute; inset: 0; }
 .map-toolbar {
@@ -406,6 +399,18 @@ button { font: inherit; cursor: pointer; }
 .eva-zoom-control { left: 16px !important; top: 205px !important; z-index: 1095 !important; }
 .zoom-top .eva-zoom-control { top: 96px !important; }
 .hide-scale .eva-scale-control { display: none !important; }
+.legend-card {
+  position: absolute;
+  z-index: 1085;
+  top: 18px;
+  right: 18px;
+  width: 350px;
+  max-width: calc(100% - 36px);
+  max-height: calc(100% - 36px);
+  overflow-y: auto;
+}
+.legend-card[hidden] { display: none; }
+.legend-card h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 16px; font-weight: 400; }
 .history-card {
   position: absolute;
   z-index: 1080;
@@ -508,6 +513,12 @@ button { font: inherit; cursor: pointer; }
   .feature-grid { grid-template-columns: 1fr 1fr; }
   .map-layout { grid-template-columns: 300px minmax(0, 1fr); }
 }
+@media (min-width: 761px) and (max-height: 820px) {
+  .legend-card { max-height: 175px; }
+  .legend-card h2 { margin-bottom: 8px; font-size: 14px; }
+  .legend-list { gap: 6px; font-size: 11px; }
+  .legend-foot { display: none; }
+}
 @media (max-width: 760px) {
   :root { --header-h: 116px; }
   .site-header { flex-wrap: wrap; padding: 10px 18px; }
@@ -521,6 +532,8 @@ button { font: inherit; cursor: pointer; }
   .map-layout { grid-template-columns: 1fr; grid-template-rows: minmax(210px, 35vh) minmax(0, 1fr); }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
   .settings-panel { left: 10px; top: 96px; width: min(268px, calc(100% - 20px)); }
+  .legend-card { top: 96px; right: 12px; width: calc(100% - 24px); max-height: 24vh; }
+  .legend-card .legend-foot { display: none; }
   .eva-zoom-control { left: 10px !important; top: 178px !important; }
   .zoom-top .eva-zoom-control { top: 84px !important; }
   .history-card { width: calc(100% - 24px); right: 12px; bottom: 12px; }

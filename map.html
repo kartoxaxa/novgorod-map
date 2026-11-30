@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body class="page-map zoom-lower">
   <header class="site-header">
@@ -49,33 +49,6 @@
           <div id="resultBody"></div>
         </section>
 
-        <section class="card legend-card" aria-labelledby="legendTitle">
-          <h2 id="legendTitle">Обозначения на карте</h2>
-          <ul class="legend-list">
-            <li><span class="legend-line" aria-hidden="true"></span> Граница Новгородской области (1789)</li>
-            <li><span class="legend-line legend-line--archive-area" aria-hidden="true"></span> Граница 1919–1926 из файла координат</li>
-            <li><span class="legend-pin" aria-hidden="true"></span> Искомый город</li>
-            <li><span class="legend-swatch" aria-hidden="true"></span> 10 уездов (1789–1919), их подписи и выбранный уезд</li>
-            <li><span class="legend-line legend-line--archive-area" aria-hidden="true"></span> Область из файла «область» (1785)</li>
-          </ul>
-          <p class="legend-foot">Изначально видны все 10 уездов, их подписи и граница из файлов. Выбранный уезд подсвечивается ярче.</p>
-        </section>
-
-        <section class="card news-card" aria-labelledby="newsTitle">
-          <div class="news-head">
-            <h2 id="newsTitle">Новости и обновления</h2>
-            <a class="link-button" href="about.html">Все новости</a>
-          </div>
-          <article class="news-item">
-            <time datetime="2025-11-24">24.11.2025</time>
-            <h3>Обновлены исторические карты XVIII века</h3>
-          </article>
-          <article class="news-item">
-            <time datetime="2025-10-12">12.10.2025</time>
-            <h3>Добавлены новые данные о памятниках архитектуры</h3>
-          </article>
-        </section>
-
         <section id="staffPanel" class="card staff-panel" hidden>
           <h2>Режим сотрудника</h2>
           <p>Демо-вход выполнен. Раздел для добавления, правки и удаления записей будет подключён следующим этапом.</p>
@@ -109,8 +82,24 @@
             <span>Панель истории границ</span>
             <input id="showHistory" type="checkbox" checked>
           </label>
+          <label class="settings-row" for="showLegend">
+            <span>Обозначения на карте</span>
+            <input id="showLegend" type="checkbox" checked>
+          </label>
         </section>
         <button id="resetView" class="map-button" type="button" hidden>Вернуться к Новгородской области</button>
+
+        <section id="legendCard" class="card legend-card" aria-labelledby="legendTitle">
+          <h2 id="legendTitle">Обозначения на карте</h2>
+          <ul class="legend-list">
+            <li><span class="legend-line" aria-hidden="true"></span> Граница Новгородской области (1789)</li>
+            <li><span class="legend-line legend-line--archive-area" aria-hidden="true"></span> Граница 1919–1926 из файла координат</li>
+            <li><span class="legend-pin" aria-hidden="true"></span> Искомый город</li>
+            <li><span class="legend-swatch" aria-hidden="true"></span> 10 уездов (1789–1919), их подписи и выбранный уезд</li>
+            <li><span class="legend-line legend-line--archive-area" aria-hidden="true"></span> Область из файла «область» (1785)</li>
+          </ul>
+          <p class="legend-foot">Изначально видны все 10 уездов, их подписи и граница из файлов. Выбранный уезд подсвечивается ярче.</p>
+        </section>
 
         <section id="historyCard" class="card history-card" aria-labelledby="historyTitle">
           <button id="closeHistory" class="icon-button" type="button" aria-label="Скрыть историю границ">×</button>
@@ -174,7 +163,7 @@
   <script src="data/archive-1789.js?v=33"></script>
   <script src="data/archive-1919.js?v=4"></script>
   <script src="js/geo-index.js?v=3"></script>
-  <script src="js/app.js?v=48"></script>
+  <script src="js/app.js?v=49"></script>
   <script src="js/admin-nav.js?v=3"></script>
   <script>
     (function () {
