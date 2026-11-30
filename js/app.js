@@ -67,7 +67,7 @@
 
   function loadStaticVariants() {
     const variants = [];
-    ['ARCHIVE_1919'].forEach((key) => {
+    ['ARCHIVE_1785_1788', 'ARCHIVE_1919', 'ARCHIVE_1935_1944'].forEach((key) => {
       const data = normalizeMapData(window[key]);
       if (!isValidMapData(data)) return;
       const from = Number(data.yearFrom || data.year || 1789);
