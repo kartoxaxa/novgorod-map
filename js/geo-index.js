@@ -125,6 +125,7 @@
   // Приводим уже сохранённые карты к виду, пригодному для поиска по точке.
   // Раньше незамкнутые полилинии уездов/районов игнорировались, а слои
   // «Область района N» попадали в patches и вообще не участвовали в поиске.
+  // Теперь в поиске участвуют все patch-контуры с тремя и более точками.
   function normalizeMapData(data) {
     if (!data || !Array.isArray(data.districts)) return data;
     let districts = data.districts.slice();
@@ -132,17 +133,25 @@
     const existingNames = new Set(districts.map((district) => normalize(district && district.name)));
     const converted = [];
     patches.forEach((patch) => {
-      if (!patch || !looksLikeDistrictName(patch.name)) return;
-      if (existingNames.has(normalize(patch.name))) return;
+      if (!patch || typeof patch !== 'object') return;
       const points = Array.isArray(patch.points) ? patch.points : [];
       if (points.length < 3) return;
-      existingNames.add(normalize(patch.name));
+      const name = patch.name || patch.shortName;
+      if (!name) return;
+      const normalizedName = normalize(name);
+      // Контуры районов после 1926 года часто называют просто по городу
+      // («Боровичи», «Валдай»), без слова «район». Такие polygons должны
+      // участвовать в поиске; подписи хранятся отдельно в label.
+      if (normalizedName.indexOf('границ') >= 0 || normalizedName.indexOf('boundary') >= 0) return;
+      if (existingNames.has(normalizedName)) return;
+      existingNames.add(normalizedName);
       converted.push({
-        name: patch.name,
-        shortName: patch.shortName || patch.name,
+        name: name,
+        shortName: patch.shortName || name,
         modernArea: patch.modernArea || '',
         color: patch.color,
         fill: patch.fill,
+        label: patch.label,
         ring: [],
         rings: [],
         lines: [points]

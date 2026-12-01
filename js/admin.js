@@ -1053,13 +1053,13 @@
 
   function guessRole(name) {
     const lower = String(name).toLowerCase();
-    if (lower.indexOf('границ') >= 0 || lower.indexOf('boundary') >= 0) return 'boundary';
-    // Карты после 1926 года называют районы «Область района N». Такие слои
-    // должны быть контурами поиска, а не просто правками на карте.
-    if (lower.indexOf('уезд') >= 0 || lower.indexOf('uezd') >= 0 ||
-        lower.indexOf('район') >= 0 || lower.indexOf('raion') >= 0 ||
-        lower.indexOf('district') >= 0) return 'uezd';
-    return 'patch';
+    if (lower.indexOf('границ') >= 0 || lower.indexOf('граница') >= 0 ||
+        lower.indexOf('гран') >= 0 || lower.indexOf('boundary') >= 0) return 'boundary';
+    if (lower.indexOf('подпис') >= 0 || lower.indexOf('label') >= 0) return 'patch';
+    // Районы после 1926 года часто называют просто по городу («Боровичи»,
+    // «Валдай»). Импортированные замкнутые области должны быть контурами
+    // поиска, а не просто правками на карте.
+    return 'uezd';
   }
 
   function prettyName(name) {
@@ -1319,7 +1319,7 @@
             addLayer({
               sourceName: file.name,
               name: prettyName(file.name),
-              role: 'patch',
+              role: guessRole(file.name),
               shapes: groups.map((group) => ({ type: 'polyline', points: group }))
             });
           }
