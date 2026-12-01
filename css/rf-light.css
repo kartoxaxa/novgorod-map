@@ -1,0 +1,261 @@
+/* Светлая тема для дизайна из ветки RF.
+   Подключается после inline-стилей страниц и меняет только цвета,
+   сохраняя раскладку и структуру RF-дизайна. */
+
+html { scrollbar-gutter: stable; }
+
+.page-home,
+.page-about,
+.page-contacts,
+.page-map {
+  --gano-red: #982a1d;
+  --gano-red-hover: #b2493c;
+  --gano-red-bright: #b02e20;
+  --gano-red-bright-hover: #c04436;
+  --gano-page-color: #f7f4ec;
+  --gano-gold: #8a6527;
+  --gano-card: #ffffff;
+  --gano-line: #dcd5c5;
+  --gano-text: #23282b;
+  --gano-text-soft: #51585d;
+  --gano-kicker: #982a1d;
+  --gano-white-hover: #ffe9e6;
+  background: var(--gano-page-color);
+  color: var(--gano-text-soft);
+}
+
+/* Шапка и подвал остаются фирменными красными */
+.page-home .site-header,
+.page-about .site-header,
+.page-contacts .site-header,
+.page-map .site-header,
+.page-home .site-footer,
+.page-about .site-footer,
+.page-contacts .site-footer,
+.page-map .site-footer {
+  background: var(--gano-red);
+  color: #fff;
+  box-shadow: 0 2px 5px 1px rgba(40, 30, 20, .12);
+}
+
+/* ---------- Главная ---------- */
+.page-home .hero {
+  background: var(--gano-page-color);
+  color: var(--gano-text-soft);
+}
+.page-home .hero h1 { color: var(--gano-text); }
+.page-home .hero h1 em,
+.page-home .hero-stats strong { color: var(--gano-gold); }
+.page-home .hero-lead,
+.page-home .hero-stats span { color: var(--gano-text-soft); }
+.page-home .hero-stats div { border-left-color: rgba(138, 101, 39, .45); }
+.page-home .hero-visual {
+  background: var(--gano-card);
+  border-color: var(--gano-line);
+}
+.page-home .kicker,
+.page-home .hero-kicker,
+.page-home .section-head .kicker { color: var(--gano-kicker); }
+.page-home .section { background: var(--gano-page-color); }
+.page-home .section-head h2 { color: var(--gano-text); }
+.page-home .section-head p { color: var(--gano-text-soft); }
+.page-home .feature-card {
+  background: var(--gano-card);
+  border-color: var(--gano-line);
+  box-shadow: 0 8px 24px rgba(40, 30, 20, .06);
+}
+.page-home .feature-card h3,
+.page-home .feature-card a { color: var(--gano-gold); }
+.page-home .feature-card p { color: var(--gano-text); }
+.page-home .btn--outline {
+  border-color: var(--gano-red);
+  color: var(--gano-red);
+}
+.page-home .btn--outline:hover {
+  background: rgba(152, 42, 29, .08);
+  color: var(--gano-red-hover);
+}
+
+/* ---------- О проекте ---------- */
+.page-about {
+  --gano-text: #354467;
+  --gano-bg: #ffffff;
+  --gano-bg-soft: #f5f2e3;
+  --gano-bg-note: #fff8e1;
+  --gano-border: #ddd6c7;
+  --gano-shadow: #d5cfc0;
+  color: var(--gano-text);
+}
+.page-about main a { color: #194580; }
+.page-about main a:hover { color: #0043ad; }
+.page-about .section-head h1,
+.page-about .section-head h2 { color: var(--gano-text); }
+.page-about .section-head p,
+.page-about .about-search-field > span { color: var(--gano-text-soft); }
+.page-about .kicker { color: var(--gano-kicker); }
+.page-about main > section {
+  background: var(--gano-page-color);
+  border-top-color: var(--gano-border);
+}
+.page-about main > section:last-child { border-bottom-color: var(--gano-border); }
+.page-about .feature-card,
+.page-about .card {
+  background: var(--gano-card);
+  border-color: var(--gano-border);
+  box-shadow: 0 8px 24px rgba(40, 30, 20, .06);
+}
+.page-about .feature-card > h3,
+.page-about .card > h2,
+.page-about .feature-card > a,
+.page-about .card > a { color: var(--gano-gold); }
+.page-about .feature-card > a:hover,
+.page-about .card > a:hover { color: var(--gano-red); }
+.page-about .feature-card > p,
+.page-about .card > p { color: var(--gano-text); }
+.page-about .about-search-field input {
+  border-color: var(--gano-border);
+  background: #fff;
+  color: var(--gano-text);
+}
+.page-about .about-timeline-section {
+  --era-yellow: #d8b53b;
+  --era-green: #5f9368;
+  --era-brass: #9c7b4a;
+  --era-gray: #9aa1a6;
+  --era-panel: #ffffff;
+  --era-line: #ddd6c7;
+  --era-text: #354467;
+}
+.page-about .about-timeline-head h2,
+.page-about .about-timeline-head p,
+.page-about .about-timeline-years,
+.page-about .about-era-caption span,
+.page-about .about-note { color: var(--era-text); }
+.page-about .about-era-caption {
+  background: var(--era-panel);
+  border-color: var(--era-line);
+}
+.page-about .about-era-caption strong { color: var(--gano-gold); }
+.page-about .about-timeline-section .about-note {
+  background: var(--gano-bg-note);
+  border-left-color: var(--era-green);
+  color: var(--gano-text);
+}
+.page-about .btn--outline {
+  border-color: var(--gano-red);
+  color: var(--gano-red);
+}
+.page-about .btn--outline:hover {
+  background: rgba(152, 42, 29, .08);
+  color: var(--gano-red-hover);
+}
+
+/* ---------- Контакты ---------- */
+.page-contacts .stub-main { background: var(--gano-page-color); }
+.page-contacts .stub-card {
+  background: var(--gano-card);
+  border-color: var(--gano-line);
+  color: var(--gano-text-soft);
+  box-shadow: 0 8px 24px rgba(40, 30, 20, .06);
+}
+.page-contacts .stub-card::before { border-color: var(--gano-line); }
+.page-contacts .stub-index { color: var(--gano-gold); opacity: .55; }
+.page-contacts .stub-badge {
+  background: rgba(152, 42, 29, .12);
+  color: var(--gano-red);
+}
+.page-contacts .stub-card h1 { color: var(--gano-text); }
+.page-contacts .stub-card p { color: var(--gano-text-soft); }
+
+/* ---------- Карта ---------- */
+.page-map .sidebar,
+.page-map .map-column,
+.page-map .fragment { background: var(--gano-page-color); }
+.page-map .sidebar { border-right-color: var(--gano-line); }
+.page-map .card,
+.page-map .settings-panel,
+.page-map .modal-card {
+  background: var(--gano-card);
+  border-color: var(--gano-line);
+  color: var(--gano-text-soft);
+  box-shadow: 0 10px 30px rgba(40, 30, 20, .08);
+}
+.page-map .card h2,
+.page-map .settings-panel h2,
+.page-map .modal-card h2 { color: var(--gano-gold); }
+.page-map .field > span:first-child,
+.page-map .hint,
+.page-map .result-meta,
+.page-map .legend-foot,
+.page-map .fragment-caption,
+.page-map .year-readout span,
+.page-map .year-ticks,
+.page-map .year-note,
+.page-map .history-disclaimer,
+.page-map .modal-foot { color: var(--gano-text-soft); }
+.page-map .field input,
+.page-map .settings-row select {
+  border-color: var(--gano-line);
+  background: #fff;
+  color: var(--gano-text);
+}
+.page-map .field input:focus {
+  outline: 2px solid rgba(176, 46, 32, .25);
+  border-color: var(--gano-red-bright);
+}
+.page-map .suggestions {
+  border-color: var(--gano-line);
+  background: var(--gano-card);
+  box-shadow: 0 18px 40px rgba(40, 30, 20, .15);
+}
+.page-map .suggestion,
+.page-map .candidate {
+  border-bottom-color: var(--gano-line);
+  color: var(--gano-text);
+}
+.page-map .suggestion:hover,
+.page-map .suggestion.is-active,
+.page-map .candidate:hover,
+.page-map .candidate.is-active { background: rgba(152, 42, 29, .07); }
+.page-map .empty-suggestion { color: var(--gano-text-soft); }
+.page-map .suggestion--online strong { color: var(--gano-gold); }
+.page-map .suggestion--online small,
+.page-map .suggestion--uezd small,
+.page-map .eyebrow,
+.page-map .news-item time { color: var(--gano-kicker); }
+.page-map .result-card h3,
+.page-map .news-item h3,
+.page-map .legend-list { color: var(--gano-text); }
+.page-map .result-status--ok {
+  background: rgba(152, 42, 29, .1);
+  color: var(--gano-red);
+}
+.page-map .legend-line { border-top-color: #7b8287; }
+.page-map .legend-line--archive-area { border-top-color: var(--gano-red-hover); }
+.page-map .legend-pin { background: var(--gano-red-bright); }
+.page-map .news-item { border-top-color: var(--gano-line); }
+.page-map .link-button,
+.page-map .year-readout strong,
+.page-map .fragment-head { color: var(--gano-gold); }
+.page-map .map-toolbar a,
+.page-map .map-toolbar button {
+  border-color: var(--gano-line);
+  background: rgba(255, 255, 255, .96);
+  color: var(--gano-text);
+  box-shadow: 0 6px 18px rgba(40, 30, 20, .12);
+}
+.page-map .map-toolbar a:hover,
+.page-map .map-toolbar button:hover {
+  border-color: var(--gano-red);
+  background: var(--gano-red);
+  color: #fff;
+}
+.page-map .settings-row { border-top-color: var(--gano-line); }
+.page-map .icon-button {
+  background: rgba(152, 42, 29, .08);
+  color: var(--gano-red);
+}
+.page-map .icon-button:hover { background: rgba(152, 42, 29, .16); }
+.page-map .year-readout { border-color: var(--gano-line); }
+.page-map .modal-backdrop { background: rgba(20, 25, 30, .35); }
+.page-map .modal-message { color: var(--gano-red); }
