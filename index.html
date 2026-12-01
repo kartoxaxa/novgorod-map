@@ -5,8 +5,132 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="css/style.css?v=36">
+  <style>
+    /* Стабильная ширина страницы: место под полосу прокрутки резервируется всегда */
+    html { scrollbar-gutter: stable; }
+
+    /* Палитра страницы «О проекте»: меняются только цвета */
+    .page-home {
+      --gano-red: #982a1d;
+      --gano-red-hover: #b2493c;
+      --gano-red-bright: #cc0707;
+      --gano-red-bright-hover: #e74343;
+      --gano-page-color: #1a1d1e;
+      --gano-gold: #e0b968;
+      --gano-card: #212428;
+      --gano-line: #3b4046;
+      --gano-text: #ece6d8;
+      --gano-text-soft: #cfd5d9;
+      --gano-kicker: #e6a79e;
+      --gano-white-hover: #c8c8cb;
+      background: var(--gano-page-color);
+      color: var(--gano-text-soft);
+    }
+
+    /* Шапка */
+    .page-home .site-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background: var(--gano-red);
+      border-bottom: 0;
+      color: #fff;
+      box-shadow: 0 2px 5px 1px #e5e5eb;
+    }
+    .page-home .logo { justify-self: start; }
+    .page-home .logo-text strong { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+    .page-home .site-nav { justify-self: center; }
+    .page-home .header-action { justify-self: end; }
+    .page-home .logo-mark { background: #fff; color: var(--gano-red); box-shadow: none; }
+    .page-home .logo-text strong { color: #fff; }
+    .page-home .logo-text span { color: rgba(255, 255, 255, .8); }
+    .page-home .site-nav a { color: #fff; }
+    .page-home .site-nav a:hover,
+    .page-home .site-nav a.is-active { background: var(--gano-red-hover); color: #fff; }
+    .page-home .header-action {
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-home .header-action:hover {
+      border-color: var(--gano-red-bright-hover);
+      background: var(--gano-red-bright-hover);
+      color: #fff;
+    }
+
+    /* Приветственный экран */
+    .page-home .hero { background: var(--gano-page-color); color: var(--gano-text-soft); min-height: auto; padding-bottom: 32px; }
+    .page-home .hero-kicker { color: var(--gano-kicker); }
+    .page-home .hero h1 { color: #fff; }
+    .page-home .hero h1 em { color: var(--gano-gold); }
+    .page-home .hero-lead { color: var(--gano-text-soft); }
+    .page-home .hero-stats div { border-left-color: rgba(224, 185, 104, .5); }
+    .page-home .hero-stats strong { color: var(--gano-gold); }
+    .page-home .hero-stats span { color: var(--gano-text-soft); }
+    .page-home .hero-visual { border-color: var(--gano-line); background: var(--gano-card); }
+
+    /* Кнопки */
+    .page-home .btn--primary {
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+      box-shadow: none;
+    }
+    .page-home .btn--primary:hover {
+      border-color: var(--gano-red-bright-hover);
+      background: var(--gano-red-bright-hover);
+      color: #fff;
+    }
+    .page-home .btn--outline { border-color: #fff; color: #fff; }
+    .page-home .btn--outline:hover { background: rgba(255, 255, 255, .15); color: var(--gano-white-hover); }
+
+    /* Разделы */
+    .page-home .section { background: var(--gano-page-color); padding-top: 32px; }
+    .page-home .section-head { margin-inline: auto; text-align: center; }
+    .page-home .section-head .kicker { color: var(--gano-kicker); }
+    .page-home .section-head h2 { color: #fff; }
+    .page-home .section-head p { color: var(--gano-text-soft); }
+
+    /* Ячейки: текст по центру */
+    .page-home .feature-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--gano-card);
+      border-color: var(--gano-line);
+      box-shadow: none;
+      text-align: center;
+    }
+    .page-home .feature-card h3 { color: var(--gano-gold); }
+    .page-home .feature-card p { color: var(--gano-text); }
+    .page-home .feature-card a { align-self: center; color: var(--gano-gold); text-align: center; }
+
+    /* Подвал */
+    .page-home .site-footer { background: var(--gano-red); border-top: 0; color: #fff; }
+    .page-home .site-footer a { color: #fff; }
+    .page-home .site-footer a:hover { color: var(--gano-white-hover); }
+
+    @media (max-width: 760px) {
+      .page-home .site-header {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "logo action" "nav nav";
+        row-gap: 8px;
+        height: auto;
+        padding: 10px 16px;
+      }
+      .page-home .logo { grid-area: logo; justify-self: start; }
+      .page-home .header-action { grid-area: action; justify-self: end; }
+      .page-home .site-nav {
+        grid-area: nav;
+        justify-self: center;
+        justify-content: center;
+        width: 100%;
+        flex-wrap: wrap;
+      }
+    }
+  </style>
 </head>
-<body>
+<body class="page-home">
   <header class="site-header">
     <a class="logo" href="index.html" aria-label="На главную">
       <span class="logo-mark" aria-hidden="true">Н</span>
@@ -18,7 +142,7 @@
       <a href="contacts.html">Контакты</a>
       <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
-    <a class="header-action" href="map.html">Открыть атлас</a>
+    <a class="header-action" href="map.html">Открыть карту</a>
   </header>
 
   <main>
@@ -68,25 +192,21 @@
 
     <section class="section">
       <div class="section-head">
-        <p class="kicker">Что внутри</p>
         <h2>Архив, который можно исследовать</h2>
         <p>Три направления объединены в одном атласе: источники, территория и люди.</p>
       </div>
       <div class="feature-grid">
         <article class="feature-card">
-          <span class="num">01</span>
           <h3>Исторические контуры</h3>
           <p>Границы построены по исходным файлам MapInfo: без приблизительных линий и случайных контуров.</p>
           <a href="map.html">Открыть карту →</a>
         </article>
         <article class="feature-card">
-          <span class="num">02</span>
           <h3>Поиск места</h3>
           <p>Введите город или деревню — атлас поставит маркер и подсветит уезд либо район.</p>
           <a href="map.html">Открыть поиск →</a>
         </article>
         <article class="feature-card">
-          <span class="num">03</span>
           <h3>Хронология границ</h3>
           <p>Шкала лет помогает сравнивать административные изменения и видеть, как менялась территория.</p>
           <a href="about.html">О проекте →</a>
