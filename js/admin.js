@@ -205,20 +205,29 @@
 
   function saveToSite() {
     const detected = autoDetectModernAreas();
+    const current = getEditorMapItem() || getActiveSavedMapItem();
+    if (!current) {
+      const message = 'Сначала откройте нужную карту в разделе «Карты» или создайте новую с нужными годами. Сохранение без выбранной карты больше не создаёт копию с чужими годами.';
+      setValidation([{ text: message, warn: true }]);
+      showToast(message, 6000);
+      return;
+    }
     const built = buildExport();
     if (!built.data.districts.length && !built.data.boundary.length && !built.data.patches.length) {
       window.alert('Нечего сохранять: нет ни уездов, ни границы, ни загруженных областей.');
       return;
     }
+    built.data.yearFrom = Number(current.yearFrom);
+    built.data.yearTo = Number(current.yearTo);
+    built.data.year = Number(current.yearFrom);
     try {
       localStorage.setItem(PUBLISHED_KEY, JSON.stringify(built.data));
-      const current = getEditorMapItem();
-      const saved = upsertSavedMap(current ? current.name : 'Карта ' + built.id, built.data, { id: current ? current.id : null });
+      const saved = upsertSavedMap(current.name, built.data, { id: current.id });
       saveEditorMapId(saved.id);
       localStorage.setItem(ACTIVE_KEY, saved.id);
       markClean();
       const autoText = detected.length ? ' Определены районы: ' + detected.map((item) => item.text).join(' ') : '';
-      const message = 'Все корректно сохранилось на сайте (' + built.id + '). Перезагрузите map.html, чтобы увидеть карту.' + autoText;
+      const message = 'Все корректно сохранилось на сайте (' + saved.yearFrom + '–' + saved.yearTo + '). Перезагрузите map.html, чтобы увидеть карту.' + autoText;
       setValidation([{ text: message, warn: false }]);
       showToast(message, 5000);
     } catch (error) {
@@ -272,6 +281,21 @@
     const found = getSavedMaps().find((saved) => saved && saved.id === editorMapId);
     if (!found) saveEditorMapId(null);
     return found || null;
+  }
+
+  // Карта, которая сейчас показана на сайте. Используется как источник годов,
+  // чтобы сохранение не создавало копию с годами из случайно выбранного слоя.
+  function getActiveSavedMapItem() {
+    let activeId = null;
+    try { activeId = localStorage.getItem(ACTIVE_KEY); } catch (error) { /* ignore */ }
+    if (!activeId) return null;
+    return getSavedMaps().find((saved) => saved && saved.id === activeId) || null;
+  }
+
+  function getFormYears() {
+    const from = els.mapYearFrom ? Number(els.mapYearFrom.value) : NaN;
+    const to = els.mapYearTo ? Number(els.mapYearTo.value) : NaN;
+    return { from: from, to: to };
   }
 
   function seedDefaultMaps() {
@@ -441,6 +465,13 @@
   }
 
   function saveCurrentAsSaved() {
+    const current = getEditorMapItem();
+    if (!current) {
+      const message = 'Нет открытой карты. Откройте карту в списке или нажмите «Сохранить текущую как новую», чтобы создать отдельную копию.';
+      setValidation([{ text: message, warn: true }]);
+      showToast(message, 6000);
+      return;
+    }
     const built = buildExport();
     if (!built.data.districts.length && !built.data.boundary.length && !built.data.patches.length) {
       window.alert('Нечего сохранять: нет ни уездов, ни границы, ни загруженных областей.');
@@ -448,11 +479,10 @@
     }
     const form = readMapForm();
     if (!form) return;
-    const current = getEditorMapItem();
     built.data.yearFrom = form.from;
     built.data.yearTo = form.to;
     built.data.year = form.from;
-    const saved = upsertSavedMap(form.name || (current && current.name), built.data, { id: current ? current.id : null });
+    const saved = upsertSavedMap(form.name || current.name, built.data, { id: current.id });
     saveEditorMapId(saved.id);
     if (els.mapsName) els.mapsName.value = '';
     markClean();
@@ -2000,10 +2030,14 @@
   }
 
   function buildExport() {
-    const periodLayer = selectedLayer() || state.layers.find((layer) => layer.role === 'uezd') || state.layers[0] || {};
     const current = getEditorMapItem();
-    let from = current ? Number(current.yearFrom) : Number(periodLayer.yearFrom);
-    let to = current ? Number(current.yearTo) : Number(periodLayer.yearTo);
+    const active = current || getActiveSavedMapItem();
+    const formYears = getFormYears();
+    // Годы берём из открытой/активной карты или из полей формы. Никогда не из
+    // выбранного слоя: у слоёв могут быть свои года, и тогда при сохранении
+    // появлялась новая карта с чужим диапазоном.
+    let from = active ? Number(active.yearFrom) : formYears.from;
+    let to = active ? Number(active.yearTo) : formYears.to;
     if (!Number.isFinite(from)) from = 1789;
     if (!Number.isFinite(to)) to = 1919;
     if (to < from) { const swap = from; from = to; to = swap; }
