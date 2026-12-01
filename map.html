@@ -6,6 +6,208 @@
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
   <link rel="stylesheet" href="css/style.css?v=33">
+  <style>
+    /* Палитра страницы «О проекте» */
+    .page-map {
+      --gano-red: #982a1d;
+      --gano-red-hover: #b2493c;
+      --gano-red-bright: #cc0707;
+      --gano-red-bright-hover: #e74343;
+      --gano-page-color: #1a1d1e;
+      --gano-gold: #e0b968;
+      --gano-card: #212428;
+      --gano-line: #3b4046;
+      --gano-text: #ece6d8;
+      --gano-text-soft: #cfd5d9;
+      --gano-kicker: #e6a79e;
+      --gano-white-hover: #c8c8cb;
+      background: var(--gano-page-color);
+      color: var(--gano-text-soft);
+    }
+
+    /* Шапка */
+    .page-map .site-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background: var(--gano-red);
+      border-bottom: 0;
+      color: #fff;
+      box-shadow: 0 2px 5px 1px #e5e5eb;
+      backdrop-filter: none;
+    }
+    .page-map .logo { justify-self: start; }
+    .page-map .logo-text strong { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+    .page-map .site-nav { justify-self: center; }
+    .page-map .header-action {
+      justify-self: end;
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-map .logo-mark { background: #fff; color: var(--gano-red); box-shadow: none; }
+    .page-map .logo-text strong { color: #fff; }
+    .page-map .logo-text span { color: rgba(255, 255, 255, .8); }
+    .page-map .site-nav a { color: #fff; }
+    .page-map .site-nav a:hover,
+    .page-map .site-nav a.is-active { background: var(--gano-red-hover); color: #fff; }
+    .page-map .header-action:hover {
+      border-color: var(--gano-red-bright-hover);
+      background: var(--gano-red-bright-hover);
+      color: #fff;
+    }
+
+    /* Боковая панель и карточки */
+    .page-map .sidebar { background: var(--gano-page-color); border-right: 1px solid var(--gano-line); }
+    .page-map .card {
+      background: var(--gano-card);
+      border-color: var(--gano-line);
+      box-shadow: none;
+      color: var(--gano-text-soft);
+    }
+    .page-map .card h2,
+    .page-map .settings-panel h2,
+    .page-map .modal-card h2 {
+      color: var(--gano-gold);
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      font-weight: 400;
+    }
+
+    /* Поля ввода */
+    .page-map .field > span:first-child { color: var(--gano-text-soft); }
+    .page-map .field input {
+      border-color: rgba(255, 255, 255, .35);
+      background: #fff;
+      color: #354467;
+    }
+    .page-map .field input:focus { outline: 2px solid rgba(204, 7, 7, .35); border-color: var(--gano-red-bright); }
+    .page-map .hint { color: var(--gano-text-soft); }
+
+    /* Подсказки поиска */
+    .page-map .suggestions {
+      border-color: var(--gano-line);
+      background: var(--gano-card);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+    }
+    .page-map .suggestion,
+    .page-map .candidate { border-bottom-color: var(--gano-line); color: var(--gano-text); }
+    .page-map .suggestion:hover,
+    .page-map .suggestion.is-active,
+    .page-map .candidate:hover,
+    .page-map .candidate.is-active { background: rgba(255, 255, 255, .08); }
+    .page-map .empty-suggestion { color: var(--gano-text-soft); }
+    .page-map .suggestion--online strong { color: var(--gano-gold); }
+    .page-map .suggestion--online small,
+    .page-map .suggestion--uezd small { color: var(--gano-kicker); }
+
+    /* Результат поиска */
+    .page-map .result-card h3 { color: #fff; }
+    .page-map .result-status--ok { background: rgba(204, 7, 7, .18); color: #ffb3ab; }
+    .page-map .result-meta { color: var(--gano-text-soft); }
+
+    /* Легенда и новости */
+    .page-map .legend-list { color: var(--gano-text); }
+    .page-map .legend-line { border-top-color: #cfd5d9; }
+    .page-map .legend-line--archive-area { border-top-color: var(--gano-red-hover); opacity: .8; }
+    .page-map .legend-pin { background: var(--gano-red-bright); }
+    .page-map .legend-foot { color: var(--gano-text-soft); }
+    .page-map .news-item { border-top-color: var(--gano-line); }
+    .page-map .news-item time { color: var(--gano-kicker); }
+    .page-map .news-item h3 { color: var(--gano-text); }
+    .page-map .link-button { color: var(--gano-gold); }
+
+    /* Карта и инструменты */
+    .page-map .map-column { background: var(--gano-page-color); }
+    .page-map .map-toolbar a,
+    .page-map .map-toolbar button {
+      border-color: var(--gano-line);
+      background: rgba(33, 36, 40, .95);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+    }
+    .page-map .map-toolbar a:hover,
+    .page-map .map-toolbar button:hover {
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red);
+      color: #fff;
+    }
+    .page-map .map-button { background: var(--gano-red-bright); color: #fff; }
+    .page-map .map-button:hover { background: var(--gano-red-bright-hover); }
+    .page-map .settings-panel {
+      border-color: var(--gano-line);
+      background: var(--gano-card);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+      color: var(--gano-text-soft);
+    }
+    .page-map .settings-row { border-top-color: var(--gano-line); }
+    .page-map .settings-row select {
+      border-color: rgba(255, 255, 255, .3);
+      background: #fff;
+      color: #354467;
+    }
+    .page-map .settings-row input[type="checkbox"] { accent-color: var(--gano-red-bright); }
+
+    /* История границ */
+    .page-map .eyebrow { color: var(--gano-kicker); }
+    .page-map .year-readout { border-color: var(--gano-line); }
+    .page-map .year-readout strong { color: var(--gano-gold); }
+    .page-map .year-readout span,
+    .page-map .year-ticks,
+    .page-map .year-note,
+    .page-map .history-disclaimer { color: var(--gano-text-soft); }
+    .page-map #yearSlider { accent-color: var(--gano-red-bright); }
+    .page-map .fragment { background: var(--gano-page-color); }
+    .page-map .fragment-head { color: var(--gano-gold); }
+    .page-map .fragment-caption { color: var(--gano-text-soft); }
+    .page-map .icon-button { background: rgba(255, 255, 255, .08); color: #fff; }
+    .page-map .icon-button:hover { background: rgba(255, 255, 255, .16); }
+
+    /* Кнопки */
+    .page-map .btn--dark {
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-map .btn--dark:hover {
+      border-color: var(--gano-red-bright-hover);
+      background: var(--gano-red-bright-hover);
+    }
+
+    /* Подвал */
+    .page-map .site-footer { background: var(--gano-red); border-top: 0; color: #fff; }
+    .page-map .site-footer a { color: #fff; }
+    .page-map .site-footer a:hover { color: var(--gano-white-hover); }
+
+    /* Модальное окно */
+    .page-map .modal-backdrop { background: rgba(0, 0, 0, .6); }
+    .page-map .modal-card {
+      background: var(--gano-card);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+      color: var(--gano-text-soft);
+    }
+    .page-map .modal-message { color: #ff9f94; }
+    .page-map .modal-foot { color: var(--gano-text-soft); }
+
+    @media (max-width: 760px) {
+      .page-map .site-header {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "logo action" "nav nav";
+        row-gap: 8px;
+        height: auto;
+        padding: 10px 16px;
+      }
+      .page-map .logo { grid-area: logo; justify-self: start; }
+      .page-map .header-action { grid-area: action; justify-self: end; }
+      .page-map .site-nav {
+        grid-area: nav;
+        justify-self: center;
+        justify-content: center;
+        width: 100%;
+        flex-wrap: wrap;
+        overflow: visible;
+      }
+    }
+  </style>
 </head>
 <body class="page-map zoom-lower">
   <header class="site-header">

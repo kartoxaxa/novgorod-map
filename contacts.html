@@ -5,8 +5,111 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Контакты — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="css/style.css?v=33">
+  <style>
+    /* Палитра страницы «О проекте» */
+    html { scrollbar-gutter: stable; }
+    .page-contacts {
+      --gano-red: #982a1d;
+      --gano-red-hover: #b2493c;
+      --gano-red-bright: #cc0707;
+      --gano-red-bright-hover: #e74343;
+      --gano-page-color: #1a1d1e;
+      --gano-gold: #e0b968;
+      --gano-card: #212428;
+      --gano-line: #3b4046;
+      --gano-text: #ece6d8;
+      --gano-text-soft: #cfd5d9;
+      --gano-white-hover: #c8c8cb;
+      background: var(--gano-page-color);
+      color: var(--gano-text-soft);
+    }
+
+    /* Шапка — как на главной и «О проекте» */
+    .page-contacts .site-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      height: var(--header-h);
+      padding: 14px 36px;
+      border-bottom: 0;
+      background: var(--gano-red);
+      color: #fff;
+      box-shadow: 0 2px 5px 1px #e5e5eb;
+      backdrop-filter: none;
+    }
+    .page-contacts .logo { justify-self: start; }
+    .page-contacts .logo-text strong {
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      color: #fff;
+    }
+    .page-contacts .logo-text span { color: rgba(255, 255, 255, .8); }
+    .page-contacts .logo-mark { background: #fff; color: var(--gano-red); border-radius: 13px; box-shadow: none; }
+    .page-contacts .site-nav { justify-self: center; }
+    .page-contacts .site-nav a { padding: 9px 15px; border-radius: 999px; color: #fff; }
+    .page-contacts .site-nav a:hover,
+    .page-contacts .site-nav a.is-active { background: var(--gano-red-hover); color: #fff; }
+    .page-contacts .header-action {
+      justify-self: end;
+      border-radius: 999px;
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-contacts .header-action:hover {
+      border-color: var(--gano-red-bright-hover);
+      background: var(--gano-red-bright-hover);
+      color: #fff;
+    }
+
+    /* Карточка-заглушка */
+    .page-contacts .stub-main { background: var(--gano-page-color); }
+    .page-contacts .stub-card {
+      background: var(--gano-card);
+      border-color: var(--gano-line);
+      box-shadow: none;
+      color: var(--gano-text-soft);
+    }
+    .page-contacts .stub-card::before { border-color: var(--gano-line); }
+    .page-contacts .stub-index { color: var(--gano-gold); opacity: .35; }
+    .page-contacts .stub-badge { background: rgba(204, 7, 7, .18); color: #ffb3ab; }
+    .page-contacts .stub-card h1 { color: #fff; }
+    .page-contacts .stub-card p { color: var(--gano-text-soft); }
+    .page-contacts .btn--dark {
+      border-color: var(--gano-red-bright);
+      background: var(--gano-red-bright);
+      color: #fff;
+    }
+    .page-contacts .btn--dark:hover {
+      border-color: var(--gano-red-bright-hover);
+      background: var(--gano-red-bright-hover);
+    }
+
+    /* Подвал */
+    .page-contacts .site-footer { background: var(--gano-red); border-top: 0; color: #fff; }
+    .page-contacts .site-footer a { color: #fff; }
+    .page-contacts .site-footer a:hover { color: var(--gano-white-hover); }
+
+    @media (max-width: 760px) {
+      .page-contacts .site-header {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "logo action" "nav nav";
+        row-gap: 8px;
+        height: auto;
+        padding: 10px 16px;
+      }
+      .page-contacts .logo { grid-area: logo; justify-self: start; }
+      .page-contacts .header-action { grid-area: action; justify-self: end; }
+      .page-contacts .site-nav {
+        grid-area: nav;
+        justify-self: center;
+        justify-content: center;
+        width: 100%;
+        flex-wrap: wrap;
+      }
+    }
+  </style>
 </head>
-<body>
+<body class="page-contacts">
   <header class="site-header">
     <a class="logo" href="index.html" aria-label="На главную">
       <span class="logo-mark" aria-hidden="true">Н</span>
