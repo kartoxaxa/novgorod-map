@@ -1,3 +1,4 @@
+<!-- admin.html  (полная замена) -->
 <!doctype html>
 <html lang="ru">
 <head>
@@ -44,6 +45,7 @@
       </label>
       <button id="newMapBtn" type="button">Создать новую карту</button>
       <button id="savedMapsBtn" type="button">Карты</button>
+      <span id="currentMapInfo" class="admin-message" style="margin:0;max-width:280px;"></span>
       <span class="spacer"></span>
       <button id="saveSiteBtn" class="primary" type="button">Сохранить на сайте</button>
       <button id="resetSiteBtn" type="button">Вернуть исходную карту</button>
@@ -151,7 +153,7 @@
     <div class="modal-card maps-modal-card">
       <button class="icon-button modal-close" type="button" data-close-maps aria-label="Закрыть">×</button>
       <h2>Карты сайта</h2>
-      <p>Карты хранятся в самом сайте и не зависят от папки на диске. «Создать новую карту» — пустая карта на заданные года: загрузите для неё файлы и редактируйте. «Сохранить текущую как новую» — отдельная копия уже отредактированных контуров. «Сохранить текущую карту» и «Сохранить на сайте» обновляют открытую карту с её годами, не создавая копию с чужими датами.</p>
+      <p>Сначала создайте или откройте нужную карту и укажите её года, затем загружайте папку с файлами — данные попадут именно в неё. Карты хранятся в самом сайте и не зависят от папки на диске. «Сохранить текущую как новую» создаёт отдельную копию; остальные кнопки сохранения обновляют открытую карту, не создавая карту с чужими годами.</p>
       <label class="field" for="mapsName">
         <span>Название карты</span>
         <input id="mapsName" type="text" placeholder="Например, Карта 1785–1788">
@@ -159,11 +161,11 @@
       <div class="field-grid">
         <label class="field" for="mapYearFrom">
           <span>Год от</span>
-          <input id="mapYearFrom" type="number" min="1700" max="2100" step="1" value="1789">
+          <input id="mapYearFrom" type="number" min="1700" max="2100" step="1">
         </label>
         <label class="field" for="mapYearTo">
           <span>Год до</span>
-          <input id="mapYearTo" type="number" min="1700" max="2100" step="1" value="1919">
+          <input id="mapYearTo" type="number" min="1700" max="2100" step="1">
         </label>
       </div>
       <div class="admin-actions">
@@ -189,7 +191,7 @@
   <script src="data/archive-1935-1944.js?v=1"></script>
   <script src="data/districts.js?v=32"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/admin.js?v=53"></script>
+  <script src="js/admin.js?v=55"></script>
   <script src="js/admin-nav.js?v=3"></script>
   <script>
     (function () {

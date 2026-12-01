@@ -1,3 +1,4 @@
+// js/admin.js  (полная замена)
 (function () {
   'use strict';
 
@@ -36,6 +37,7 @@
     saveSiteBtn: $('saveSiteBtn'),
     resetSiteBtn: $('resetSiteBtn'),
     validateBtn: $('validateBtn'),
+    currentMapInfo: $('currentMapInfo'),
     mapsModal: $('mapsModal'),
     mapsList: $('mapsList'),
     mapsName: $('mapsName'),
@@ -193,14 +195,24 @@
       const raw = localStorage.getItem(PUBLISHED_KEY);
       if (!raw) return false;
       const activeId = localStorage.getItem(ACTIVE_KEY);
-      if (activeId && getSavedMaps().some((saved) => saved && saved.id === activeId)) {
-        saveEditorMapId(activeId);
-      }
+      const activeItem = activeId ? getSavedMaps().find((saved) => saved && saved.id === activeId) : null;
+      // Встроенную карту не «приклеиваем» к редактору: иначе импорт папки
+      // и сохранение уйдут в неё, и на следующем старте seedDefaultMaps
+      // «восстановит» её из файла — появится карта, которую не создавали.
+      if (activeItem && !activeItem.builtIn) saveEditorMapId(activeId);
       return loadArchive(JSON.parse(raw), 'Сохранённая карта');
     } catch (error) {
       console.warn('Не удалось загрузить сохранённую карту в редактор', error);
       return false;
     }
+  }
+
+  function warnIfBuiltIn(current) {
+    if (!current || !current.builtIn) return true;
+    return window.confirm(
+      'Вы сохраняете во встроенную карту «' + current.name + '». Она будет перезаписана, ' +
+      'и при следующем старте может восстановиться из файла data/. Продолжить?'
+    );
   }
 
   function saveToSite() {
@@ -212,6 +224,7 @@
       showToast(message, 6000);
       return;
     }
+    if (!warnIfBuiltIn(current)) return;
     const built = buildExport();
     if (!built.data.districts.length && !built.data.boundary.length && !built.data.patches.length) {
       window.alert('Нечего сохранять: нет ни уездов, ни границы, ни загруженных областей.');
@@ -226,6 +239,7 @@
       saveEditorMapId(saved.id);
       localStorage.setItem(ACTIVE_KEY, saved.id);
       markClean();
+      updateCurrentMapInfo();
       const autoText = detected.length ? ' Определены районы: ' + detected.map((item) => item.text).join(' ') : '';
       const message = 'Все корректно сохранилось на сайте (' + saved.yearFrom + '–' + saved.yearTo + '). Перезагрузите map.html, чтобы увидеть карту.' + autoText;
       setValidation([{ text: message, warn: false }]);
@@ -245,6 +259,7 @@
     if (window.ARCHIVE_1789) loadArchive(window.ARCHIVE_1789, 'Текущая карта 1789');
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { /* ignore */ }
     markClean();
+    updateCurrentMapInfo();
     setValidation([{ text: 'Исходная карта 1789 восстановлена.', warn: false }]);
     showToast('Исходная карта 1789 восстановлена.', 4000);
     renderAll();
@@ -274,6 +289,7 @@
       if (editorMapId) localStorage.setItem(EDITOR_KEY, editorMapId);
       else localStorage.removeItem(EDITOR_KEY);
     } catch (error) { /* file:// */ }
+    updateCurrentMapInfo();
   }
 
   function getEditorMapItem() {
@@ -348,6 +364,9 @@
     if (existing) list[index] = item;
     else list.push(item);
     setSavedMaps(list);
+    // Пользовательские правки отменяют автоподсев встроенной 1919: иначе
+    // seedDefaultMaps при следующем старте может добавить копию поверх.
+    try { localStorage.setItem(SEEDED_KEY, BUILTIN_1919_VERSION); } catch (error) { /* file:// */ }
     if (els.mapsList && !els.mapsModal.hidden) renderMapsList();
     return item;
   }
@@ -375,7 +394,8 @@
       const boundary = item.data && item.data.boundary ? item.data.boundary.length : 0;
       const date = new Date(item.updated).toLocaleString('ru-RU');
       meta.textContent = item.yearFrom + '–' + item.yearTo + ' · ' + districts + ' уездов · ' + boundary + ' линий · ' + date +
-        (item.builtIn ? ' · из файла' : '') + (item.id === editorMapId ? ' · открыта в редакторе' : '');
+        (item.builtIn ? ' · из файла' : '') + (item.id === editorMapId ? ' · открыта в редакторе' : '') +
+        (item.id === (localStorage.getItem(ACTIVE_KEY) || '') ? ' · на сайте' : '');
       info.appendChild(title);
       info.appendChild(meta);
 
@@ -423,6 +443,7 @@
     try {
       localStorage.setItem(PUBLISHED_KEY, JSON.stringify(item.data));
       localStorage.setItem(ACTIVE_KEY, item.id);
+      updateCurrentMapInfo();
       setValidation([{ text: 'Карта «' + item.name + '» теперь показывается на сайте.', warn: false }]);
       showToast('Карта «' + item.name + '» теперь показывается на сайте. Перезагрузите map.html.', 5000);
     } catch (error) {
@@ -442,6 +463,7 @@
       }
     } catch (error) { /* ignore */ }
     renderMapsList();
+    updateCurrentMapInfo();
     showToast('Карта «' + item.name + '» удалена.', 4000);
   }
 
@@ -472,6 +494,7 @@
       showToast(message, 6000);
       return;
     }
+    if (!warnIfBuiltIn(current)) return;
     const built = buildExport();
     if (!built.data.districts.length && !built.data.boundary.length && !built.data.patches.length) {
       window.alert('Нечего сохранять: нет ни уездов, ни границы, ни загруженных областей.');
@@ -549,6 +572,7 @@
     if (els.mapsName) els.mapsName.value = '';
     markClean();
     renderMapsList();
+    updateCurrentMapInfo();
     showToast('Текущая карта сохранена как «' + item.name + '».', 5000);
   }
 
@@ -623,14 +647,31 @@
   function openMapsModal(mode) {
     const current = getEditorMapItem();
     const built = buildExport();
-    const from = current ? current.yearFrom : built.data.yearFrom;
-    const to = current ? current.yearTo : built.data.yearTo;
-    if (els.mapsName) els.mapsName.value = mode === 'save' && current ? current.name : '';
-    if (els.mapYearFrom) els.mapYearFrom.value = String(from);
-    if (els.mapYearTo) els.mapYearTo.value = String(to);
+    // Для «Сохранить как новую» оставляем года пустыми: иначе сохранение
+    // молча создаёт карту с дефолтными 1789–1919, которых не заказывали.
+    if (mode === 'save' && current) {
+      if (els.mapsName) els.mapsName.value = current.name;
+      if (els.mapYearFrom) els.mapYearFrom.value = String(current.yearFrom);
+      if (els.mapYearTo) els.mapYearTo.value = String(current.yearTo);
+    } else {
+      if (els.mapsName) els.mapsName.value = '';
+      if (els.mapYearFrom) els.mapYearFrom.value = '';
+      if (els.mapYearTo) els.mapYearTo.value = '';
+    }
     renderMapsList();
     els.mapsModal.hidden = false;
     if (mode === 'create' && els.mapsName) els.mapsName.focus();
+  }
+
+  function updateCurrentMapInfo() {
+    const el = els.currentMapInfo;
+    if (!el) return;
+    const current = getEditorMapItem() || getActiveSavedMapItem();
+    if (!current) {
+      el.textContent = 'Карта не выбрана — импорт создаст слои, но сохранение потребует выбрать карту.';
+      return;
+    }
+    el.textContent = 'Открыта: «' + current.name + '» (' + current.yearFrom + '–' + current.yearTo + ')' + (current.builtIn ? ' · встроенная' : '');
   }
 
   function init() {
@@ -748,7 +789,7 @@
     });
     els.layerRole.addEventListener('change', updateLayerFromEditor);
 
-    seedDefaultMaps();
+   // seedDefaultMaps();
     loadEditorMapId();
     loadState();
     if (!state.layers.length) {
@@ -761,6 +802,7 @@
     loadUiSettings();
     initSplitters();
     dirty = false;
+    updateCurrentMapInfo();
     if (authGet() === '1') showWorkspace();
   }
 
@@ -772,6 +814,7 @@
     applyUiSettings();
     renderAll();
     fitPreviewToLayers();
+    updateCurrentMapInfo();
   }
 
   function initMap() {
@@ -1308,6 +1351,17 @@
   async function handleFiles(event) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
+
+    // Импорт папки — это новые данные, а не правка встроенной карты.
+    // Иначе «Сохранить на сайте» перезапишет map_builtin_1919_1926,
+    // и seedDefaultMaps при следующем старте «восстановит» её из файла —
+    // появится карта, которую пользователь не создавал.
+    const current = getEditorMapItem();
+    if (!current || current.builtIn) {
+      saveEditorMapId(null);
+      try { localStorage.removeItem(ACTIVE_KEY); } catch (error) { /* file:// */ }
+    }
+
     state = { layers: [] };
     selectedLayerId = null;
     selectedShapeIndex = 0;
@@ -1360,11 +1414,15 @@
       }
     }
 
+    report.push('Итого: файлов ' + files.length + ', слоёв ' + state.layers.length +
+      '. Это одна карта — сохраните её кнопкой «Сохранить на сайте».');
+
     event.target.value = '';
     setValidation(report.length ? report : ['Файлы не распознаны.']);
     renderAll();
     fitPreviewToLayers();
     saveState();
+    updateCurrentMapInfo();
   }
 
   function renderAll() {
