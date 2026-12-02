@@ -53,7 +53,7 @@
           name: item.name || ('Карта ' + from + '-' + to),
           from: from,
           to: to,
-          priority: 0,
+          priority: 1,
           data: data
         });
       });
@@ -66,11 +66,37 @@
     }
   }
 
+  function loadSharedVariants() {
+    try {
+      const list = window.NOVGOROD_SHARED_MAPS;
+      if (!Array.isArray(list)) return [];
+      const variants = [];
+      list.forEach((item) => {
+        if (!item || item.builtIn) return;
+        const data = normalizeMapData(item.data);
+        if (!isValidMapData(data)) return;
+        const from = Number(data.yearFrom || item.yearFrom || data.year);
+        const to = Number(data.yearTo || item.yearTo || from);
+        if (!Number.isFinite(from) || !Number.isFinite(to)) return;
+        variants.push({
+          name: item.name || ('Карта ' + from + '-' + to),
+          from: from,
+          to: to,
+          priority: 0,
+          data: data
+        });
+      });
+      return variants;
+    } catch (error) {
+      return [];
+    }
+  }
+
   const published = loadPublishedArchive();
   const defaultData = published || null;
   const ARCHIVE_FROM = Number((defaultData && (defaultData.yearFrom || defaultData.year)) || 1785);
   const ARCHIVE_TO = Number((defaultData && defaultData.yearTo) || new Date().getFullYear());
-  const collectedVariants = loadSavedVariants();
+  const collectedVariants = loadSharedVariants().concat(loadSavedVariants());
   if (published) {
     collectedVariants.unshift({
       name: 'Карта сайта',

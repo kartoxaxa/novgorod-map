@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>О проекте — ГИС Атлас Великого Новгорода</title>
-  <link rel="stylesheet" href="css/style.css?v=44">
+  <link rel="stylesheet" href="css/style.css?v=45">
   <style>
     /* Поля страницы: по 1,5 см слева и справа по всей площади */
     .site-header { padding-left: 1.5cm; padding-right: 1.5cm; }
@@ -154,6 +154,17 @@
       .about-lead h1 { font-size: 28px; }
       .about-lead .nowrap { white-space: normal; }
       .scan-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .site-header,
+      .section,
+      .site-footer { padding-left: 10px; padding-right: 10px; }
+      .about-tabs { margin: 6px; padding: 12px; }
+      .chapter-nav button { padding: 7px 8px; font-size: 11px; }
+      .about-lead h1 { font-size: 24px; }
+      .about-lead p { font-size: 14px; }
+      .archive-credit { font-size: 10px; }
+      .about-search-field input { font-size: 13px; }
     }
   </style>
 </head>

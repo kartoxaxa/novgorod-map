@@ -37,6 +37,7 @@
     createMapBtn: $('createMapBtn'),
     saveAsNewBtn: $('saveAsNewBtn'),
     saveAsBtn: $('saveAsBtn'),
+    publishMapsBtn: $('publishMapsBtn'),
     closeMapsBtn: $('closeMapsBtn'),
     toolsMenuBtn: $('toolsMenuBtn'),
     toolsMenu: $('toolsMenu'),
@@ -640,6 +641,7 @@
     if (els.createMapBtn) els.createMapBtn.addEventListener('click', createNewMap);
     if (els.saveAsNewBtn) els.saveAsNewBtn.addEventListener('click', saveCurrentAsNewMap);
     if (els.saveAsBtn) els.saveAsBtn.addEventListener('click', saveCurrentAsSaved);
+    if (els.publishMapsBtn) els.publishMapsBtn.addEventListener('click', downloadSharedMaps);
     document.querySelectorAll('[data-close-maps]').forEach((button) => {
       button.addEventListener('click', () => { els.mapsModal.hidden = true; });
     });
@@ -2106,6 +2108,37 @@
       ? geo.normalizeMapData(rawData)
       : rawData;
     return { data: data };
+  }
+
+  function downloadFile(filename, text) {
+    const blob = new Blob([text], { type: 'application/javascript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadSharedMaps() {
+    const list = getSavedMaps();
+    if (!list.length) {
+      window.alert('Нет сохранённых карт для публикации.');
+      return;
+    }
+    const payload = list.map((item) => ({
+      name: item.name,
+      yearFrom: item.yearFrom,
+      yearTo: item.yearTo,
+      updated: item.updated,
+      data: item.data
+    }));
+    const text = '// Этот файл скачан из редактора. Положите его в data/shared-maps.js\n' +
+      'window.NOVGOROD_SHARED_MAPS = ' + JSON.stringify(payload, null, 2) + ';\n';
+    downloadFile('shared-maps.js', text);
+    showToast('Файл shared-maps.js скачан. Замените им data/shared-maps.js и сделайте git push.', 7000);
   }
 
   init();

@@ -690,3 +690,35 @@ button { font: inherit; cursor: pointer; }
   .stub-card { padding: 40px 24px; }
   .stub-card h1 { font-size: 32px; }
 }
+@media (max-width: 480px) {
+  .site-header { padding: 8px 10px; gap: 8px; }
+  .logo { gap: 8px; }
+  .logo-mark { width: 36px; height: 36px; border-radius: 10px; font-size: 19px; }
+  .logo-text strong { font-size: 14px; }
+  .logo-text span { font-size: 9px; letter-spacing: 0.1em; }
+  .site-nav { gap: 2px; }
+  .site-nav a { padding: 7px 8px; font-size: 11px; }
+  .hero { padding: 32px 14px 44px; }
+  .hero h1 { font-size: 32px; }
+  .hero-lead { font-size: 14px; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .btn { width: 100%; text-align: center; }
+  .hero-stats { gap: 14px; }
+  .hero-visual { height: 260px; }
+  .section { padding: 36px 14px; }
+  .site-footer { padding: 18px 14px; }
+  .timeline-card { width: calc(100% - 12px); bottom: 6px; padding: 8px 9px 6px; }
+  .timeline-top { gap: 6px; }
+  .timeline-place { font-size: 10px; }
+  .timeline-year { font-size: 18px; }
+  .timeline-legend-btn { padding: 4px 7px; font-size: 9px; }
+  .year-tick { min-width: 28px; font-size: 8px; }
+  .legend-card { bottom: 130px; width: calc(100% - 12px); right: 6px; max-height: 30vh; }
+  .settings-panel { left: 6px; width: calc(100% - 12px); }
+  .request-card { padding: 8px 9px; }
+  #requestForm { grid-template-columns: 74px minmax(0, 1fr); gap: 5px 6px; }
+  #requestForm .field input { padding: 6px 8px; font-size: 12px; }
+  #requestForm .btn { padding: 7px 10px; }
+  .card { padding: 14px; }
+  .modal-card { width: calc(100% - 16px); padding: 20px; }
+}
