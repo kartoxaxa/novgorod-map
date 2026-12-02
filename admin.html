@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Админ карт — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=36">
-  <link rel="stylesheet" href="css/admin.css?v=12">
+  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/admin.css?v=13">
 </head>
 <body class="page-admin">
   <header class="site-header">
@@ -17,27 +17,12 @@
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="map.html">Карта</a>
+      <a class="admin-nav-link" href="admin.html" aria-current="page">Редактировать карту</a>
       <a href="about.html">О проекте</a>
-      <a href="contacts.html">Контакты</a>
-      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
-    <button id="adminLogout" class="header-action" type="button" hidden>Выйти</button>
   </header>
 
-  <main id="loginView" class="admin-login">
-    <form id="adminLoginForm" class="admin-login-card">
-      <h1>Редактор карт</h1>
-      <p>Вход для сотрудника архива. Пароль можно поменять в <code>js/admin.js</code>.</p>
-      <label class="field" for="adminPassword">
-        <span>Пароль</span>
-        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Пароль">
-      </label>
-      <button class="btn btn--dark btn--block" type="submit">Войти</button>
-      <p id="adminLoginMessage" class="admin-message"></p>
-    </form>
-  </main>
-
-  <main id="workspace" class="admin-workspace" hidden>
+  <main id="workspace" class="admin-workspace">
     <div class="admin-toolbar">
       <label class="field" for="folderInput" style="display:flex;align-items:center;gap:6px;">
         <span>Папка с файлами</span>
@@ -48,7 +33,7 @@
       <span id="currentMapInfo" class="admin-message" style="margin:0;max-width:280px;"></span>
       <span class="spacer"></span>
       <button id="saveSiteBtn" class="primary" type="button">Сохранить на сайте</button>
-      <button id="resetSiteBtn" type="button">Вернуть исходную карту</button>
+      <button id="resetSiteBtn" type="button">Очистить карту</button>
       <button id="validateBtn" type="button">Проверить</button>
     </div>
 
@@ -73,9 +58,6 @@
               </select>
             </label>
             <label><span>Подпись на карте</span><input id="layerShortName" type="text"></label>
-            <label><span>Год от</span><input id="layerYearFrom" type="number" min="1700" max="2100" step="1"></label>
-            <label><span>Год до</span><input id="layerYearTo" type="number" min="1700" max="2100" step="1"></label>
-            <label class="wide"><span>Современная область</span><input id="layerModernArea" type="text" placeholder="Вологодская область"></label>
             <label><span>Цвет линии</span><input id="layerColor" type="color" value="#a63e30"></label>
             <label><span>Заливка</span><input id="layerFill" type="color" value="#d8b184"></label>
           </div>
@@ -89,15 +71,20 @@
 
       <section class="admin-main">
         <div class="edit-toolbar">
-          <button id="mouseEditBtn" type="button">Редактировать мышью</button>
-          <button id="addPointModeBtn" type="button" disabled>Добавлять точки кликом</button>
-          <button id="deleteVertexBtn" type="button" disabled>Удалить вершину (Delete)</button>
-          <button id="snapBtn" type="button" class="is-active">Привязка к точкам</button>
-          <button id="selectPointsBtn" type="button">Создать линию по точкам</button>
-          <button id="deleteLineBtn" type="button">Удалить линию по точкам</button>
-          <button id="moveAllBtn" type="button">Переместить все</button>
-          <button id="pointsToggleBtn" type="button">Точки фигуры</button>
-          <button id="editAllBtn" type="button">Все точки слоя</button>
+          <div class="edit-tools">
+            <button id="toolsMenuBtn" type="button" aria-expanded="false">Инструменты редактирования</button>
+            <div id="toolsMenu" class="edit-tools-menu" hidden>
+              <button id="mouseEditBtn" type="button">Редактировать мышью</button>
+              <button id="addPointModeBtn" type="button" disabled>Добавлять точки кликом</button>
+              <button id="deleteVertexBtn" type="button" disabled>Удалить вершину (Delete)</button>
+              <button id="snapBtn" type="button" class="is-active">Привязка к точкам</button>
+              <button id="selectPointsBtn" type="button">Создать линию по точкам</button>
+              <button id="deleteLineBtn" type="button">Удалить линию по точкам</button>
+              <button id="moveAllBtn" type="button">Переместить все</button>
+              <button id="pointsToggleBtn" type="button">Точки фигуры</button>
+              <button id="editAllBtn" type="button">Все точки слоя</button>
+            </div>
+          </div>
           <span id="mouseHint" class="edit-hint">Перетаскивание точек доступно после включения режима.</span>
         </div>
         <div class="map-pane">
@@ -175,31 +162,15 @@
       </div>
       <div id="mapsList" class="saved-map-list"></div>
       <div class="admin-actions">
-        <button id="copyMapsJsonBtn" type="button">Скопировать JSON карт для проверки</button>
-      </div>
-      <textarea id="mapsJsonOutput" class="diagnostics-json" rows="10" readonly hidden aria-label="JSON сохранённых карт"></textarea>
-      <div class="admin-actions">
         <button id="closeMapsBtn" type="button">Закрыть</button>
       </div>
     </div>
   </div>
 
   <script src="https://evamaps.ru/sdk/1/evamaps.js"></script>
-  <script src="data/archive-1785-1788.js?v=1"></script>
-  <script src="data/archive-1789.js?v=33"></script>
-  <script src="data/archive-1919.js?v=4"></script>
-  <script src="data/archive-1935-1944.js?v=1"></script>
   <script src="data/districts.js?v=32"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/admin.js?v=55"></script>
-  <script src="js/admin-nav.js?v=3"></script>
-  <script>
-    (function () {
-      try {
-        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
-        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
-      } catch (error) { /* ignore */ }
-    })();
-  </script>
+  <script src="js/admin.js?v=57"></script>
+  <script src="js/admin-nav.js?v=4"></script>
 </body>
 </html>

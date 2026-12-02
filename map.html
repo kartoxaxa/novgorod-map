@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
   <style>
     /* Палитра страницы «О проекте» */
     .page-map {
@@ -218,11 +218,9 @@
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a class="is-active" href="map.html" aria-current="page">Карта</a>
+      <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
       <a href="about.html">О проекте</a>
-      <a href="contacts.html">Контакты</a>
-      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
-    <button id="loginButton" class="header-action" type="button">Войти</button>
   </header>
 
   <main class="map-shell">
@@ -251,21 +249,13 @@
         <section id="resultCard" class="card result-card" aria-live="polite" hidden>
           <div id="resultBody"></div>
         </section>
-
-        <section id="staffPanel" class="card staff-panel" hidden>
-          <h2>Режим сотрудника</h2>
-          <p>Демо-вход выполнен. Раздел для добавления, правки и удаления записей будет подключён следующим этапом.</p>
-          <a class="btn btn--dark" href="admin.html">Открыть редактор карт</a>
-        </section>
       </aside>
 
       <section class="map-column" aria-label="Карта Новгородской области">
         <div id="map"></div>
         <div class="map-toolbar" aria-label="Инструменты карты">
-          <button type="button" data-tool="layers">Слои</button>
           <a href="about.html">Исторические карты</a>
           <a href="about.html">О городе</a>
-          <a href="contacts.html">Помощь</a>
           <button id="settingsButton" type="button" aria-expanded="false">Настройки</button>
         </div>
         <section id="settingsPanel" class="settings-panel" hidden aria-label="Настройки карты">
@@ -281,47 +271,31 @@
             <span>Масштабная линейка</span>
             <input id="showScale" type="checkbox" checked>
           </label>
-          <label class="settings-row" for="showHistory">
-            <span>Панель истории границ</span>
-            <input id="showHistory" type="checkbox" checked>
-          </label>
-          <label class="settings-row" for="showLegend">
-            <span>Обозначения на карте</span>
-            <input id="showLegend" type="checkbox" checked>
-          </label>
         </section>
         <button id="resetView" class="map-button" type="button" hidden>Вернуться к Новгородской области</button>
 
-        <section id="legendCard" class="card legend-card" aria-labelledby="legendTitle">
+        <section id="legendCard" class="card legend-card" aria-labelledby="legendTitle" hidden>
+          <button id="closeLegend" class="icon-button" type="button" aria-label="Свернуть обозначения">×</button>
           <h2 id="legendTitle">Обозначения на карте</h2>
           <ul class="legend-list">
-            <li><span class="legend-line" aria-hidden="true"></span> Граница Новгородской области (1789)</li>
-            <li><span class="legend-line legend-line--archive-area" aria-hidden="true"></span> Граница 1919–1926 из файла координат</li>
-            <li><span class="legend-pin" aria-hidden="true"></span> Искомый город</li>
-            <li><span class="legend-swatch" aria-hidden="true"></span> 10 уездов (1789–1919), их подписи и выбранный уезд</li>
-            <li><span class="legend-line legend-line--archive-area" aria-hidden="true"></span> Область из файла «область» (1785)</li>
+            <li><span class="legend-line" aria-hidden="true"></span> Граница из загруженных файлов</li>
+            <li><span class="legend-pin" aria-hidden="true"></span> Искомый пункт</li>
+            <li><span class="legend-swatch" aria-hidden="true"></span> Контуры из загруженных файлов</li>
           </ul>
-          <p class="legend-foot">Изначально видны все 10 уездов, их подписи и граница из файлов. Выбранный уезд подсвечивается ярче.</p>
+          <p class="legend-foot">Рисуется только то, что загружено в выбранной карте. Выбранный контур подсвечивается ярче.</p>
         </section>
 
-        <section id="historyCard" class="card history-card" aria-labelledby="historyTitle">
-          <button id="closeHistory" class="icon-button" type="button" aria-label="Скрыть историю границ">×</button>
-          <p class="eyebrow">История границ</p>
-          <h2 id="historyTitle">Выберите место на карте или в поиске</h2>
-          <div class="year-readout">
-            <strong id="yearValue">1789</strong>
-            <span id="yearTitle">Уезды Новгородского наместничества (1789)</span>
+        <section id="timelineCard" class="timeline-card" aria-label="Год и место на карте">
+          <div class="timeline-top">
+            <span id="historyTitle" class="timeline-place">Выберите место на карте или в поиске</span>
+            <strong id="yearValue" class="timeline-year">1789</strong>
+            <button id="legendToggleBtn" class="timeline-legend-btn" type="button" aria-expanded="false">Обозначения</button>
           </div>
           <input id="yearSlider" type="range" min="1785" max="2026" step="1" value="1789"
                  aria-label="Год показа границ">
           <div id="yearTicks" class="year-ticks" aria-hidden="true"></div>
-          <p id="yearNote" class="year-note"></p>
-          <figure id="archiveFragment" class="fragment" hidden>
-            <figcaption class="fragment-head">Фрагмент архивной карты · 1785</figcaption>
-            <div id="fragmentCanvas" class="fragment-canvas"></div>
-            <p class="fragment-caption">Красная линия — незамкнутая граница, синяя — замкнутая область. Точки — вершины из файлов.</p>
-          </figure>
-          <p class="history-disclaimer">Границы берутся только из загруженных файлов. Если сохранено несколько карт, показывается та, чей диапазон содержит выбранный год; остальные года описаны текстом.</p>
+          <span id="yearTitle" hidden></span>
+          <p id="yearNote" class="year-note" hidden></p>
         </section>
       </section>
     </div>
@@ -331,53 +305,20 @@
     <span>Подложка: © OpenStreetMap · © EvaMaps. Границы и пункты: © OpenStreetMap contributors (ODbL).</span>
     <nav aria-label="Ссылки подвала">
       <a href="map.html">Карта</a>
+      <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
       <a href="about.html">О проекте</a>
-      <a href="contacts.html">Контакты</a>
-      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
     <span>© ГИС Атлас Великого Новгорода</span>
   </footer>
-
-  <div id="loginModal" class="modal" hidden>
-    <div class="modal-backdrop" data-close-login></div>
-    <form id="loginForm" class="modal-card">
-      <button class="icon-button modal-close" type="button" data-close-login aria-label="Закрыть">×</button>
-      <h2>Вход для сотрудников архива</h2>
-      <label class="field" for="loginName">
-        <span>Логин</span>
-        <input id="loginName" type="text" autocomplete="username" placeholder="Сотрудник архива">
-      </label>
-      <label class="field" for="loginPass">
-        <span>Пароль</span>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••">
-      </label>
-      <button class="btn btn--dark btn--block" type="submit">Войти</button>
-      <p id="loginMessage" class="modal-message">Введите пароль сотрудника.</p>
-      <p class="modal-foot">Посетителям сайта регистрация не нужна — карта и поиск доступны всем.</p>
-    </form>
-  </div>
 
   <script src="https://evamaps.ru/sdk/1/evamaps.js"></script>
   <script src="data/oblast.js?v=32"></script>
   <script src="data/districts.js?v=32"></script>
   <script src="data/settlements.js?v=32"></script>
   <script src="data/history.js?v=32"></script>
-  <script src="data/archive-1785.js?v=32"></script>
-  <script src="data/archive-1785-1788.js?v=1"></script>
-  <script src="data/archive-1789.js?v=33"></script>
-  <script src="data/archive-1919.js?v=4"></script>
-  <script src="data/archive-1935-1944.js?v=1"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/app.js?v=56"></script>
-  <script src="js/admin-nav.js?v=3"></script>
-  <script>
-    (function () {
-      try {
-        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
-        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
-      } catch (error) { /* ignore */ }
-    })();
-  </script>
+  <script src="js/app.js?v=58"></script>
+  <script src="js/admin-nav.js?v=4"></script>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);

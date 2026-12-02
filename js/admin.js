@@ -2,17 +2,13 @@
 (function () {
   'use strict';
 
-  const PASSWORD = 'admin';
   const STORAGE_KEY = 'novgorod_map_admin_layers_v1';
-  const AUTH_KEY = 'novgorod_map_admin_auth';
   const PUBLISHED_KEY = 'novgorod_map_published_1789';
   const SAVED_KEY = 'novgorod_map_saved_maps_v1';
   const ACTIVE_KEY = 'novgorod_map_active_map_v1';
   const EDITOR_KEY = 'novgorod_map_editor_map_v1';
   const UI_KEY = 'novgorod_map_admin_ui_v1';
-  const SEEDED_KEY = 'novgorod_map_defaults_seeded_v1';
-  const DEFAULT_1919_NAME = 'Карта 1919–1926';
-  const BUILTIN_1919_VERSION = '4';
+  // Архивные карты из data/archive-*.js больше не используются.
   const SNAP_PIXELS = 10;
 
   const ROLE_STYLE = {
@@ -24,12 +20,7 @@
 
   const $ = (id) => document.getElementById(id);
   const els = {
-    loginView: $('loginView'),
     workspace: $('workspace'),
-    loginForm: $('adminLoginForm'),
-    password: $('adminPassword'),
-    loginMessage: $('adminLoginMessage'),
-    logout: $('adminLogout'),
     folderInput: $('folderInput'),
     addLayerBottomBtn: $('addLayerBottomBtn'),
     newMapBtn: $('newMapBtn'),
@@ -46,9 +37,9 @@
     createMapBtn: $('createMapBtn'),
     saveAsNewBtn: $('saveAsNewBtn'),
     saveAsBtn: $('saveAsBtn'),
-    copyMapsJsonBtn: $('copyMapsJsonBtn'),
-    mapsJsonOutput: $('mapsJsonOutput'),
     closeMapsBtn: $('closeMapsBtn'),
+    toolsMenuBtn: $('toolsMenuBtn'),
+    toolsMenu: $('toolsMenu'),
     mouseEditBtn: $('mouseEditBtn'),
     addPointModeBtn: $('addPointModeBtn'),
     deleteVertexBtn: $('deleteVertexBtn'),
@@ -73,9 +64,6 @@
     layerName: $('layerName'),
     layerRole: $('layerRole'),
     layerShortName: $('layerShortName'),
-    layerYearFrom: $('layerYearFrom'),
-    layerYearTo: $('layerYearTo'),
-    layerModernArea: $('layerModernArea'),
     layerColor: $('layerColor'),
     layerFill: $('layerFill'),
     deleteLayerBtn: $('deleteLayerBtn'),
@@ -117,25 +105,6 @@
   const vertexSlot = { current: null };
   const moveHandleSlot = { current: null };
   let vertexMarkers = [];
-
-  function authGet() {
-    try {
-      let value = localStorage.getItem(AUTH_KEY);
-      if (value !== '1' && sessionStorage.getItem(AUTH_KEY) === '1') {
-        localStorage.setItem(AUTH_KEY, '1');
-        value = '1';
-      }
-      return value;
-    } catch (error) { return null; }
-  }
-  function authSet(value) {
-    try { localStorage.setItem(AUTH_KEY, value); } catch (error) { /* file:// */ }
-    try { sessionStorage.setItem(AUTH_KEY, value); } catch (error) { /* file:// */ }
-  }
-  function authClear() {
-    try { localStorage.removeItem(AUTH_KEY); } catch (error) { /* file:// */ }
-    try { sessionStorage.removeItem(AUTH_KEY); } catch (error) { /* file:// */ }
-  }
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(value, max));
@@ -216,7 +185,6 @@
   }
 
   function saveToSite() {
-    const detected = autoDetectModernAreas();
     const current = getEditorMapItem() || getActiveSavedMapItem();
     if (!current) {
       const message = 'Сначала откройте нужную карту в разделе «Карты» или создайте новую с нужными годами. Сохранение без выбранной карты больше не создаёт копию с чужими годами.';
@@ -240,28 +208,32 @@
       localStorage.setItem(ACTIVE_KEY, saved.id);
       markClean();
       updateCurrentMapInfo();
-      const autoText = detected.length ? ' Определены районы: ' + detected.map((item) => item.text).join(' ') : '';
-      const message = 'Все корректно сохранилось на сайте (' + saved.yearFrom + '–' + saved.yearTo + '). Перезагрузите map.html, чтобы увидеть карту.' + autoText;
+      const message = 'Карта «' + saved.name + '» сохранена.';
       setValidation([{ text: message, warn: false }]);
-      showToast(message, 5000);
+      showToast(message, 4000);
     } catch (error) {
       window.alert('Не удалось сохранить изменения: ' + error.message);
     }
   }
 
   function resetSite() {
-    if (!window.confirm('Вернуть исходную карту 1789? Сохранённые правки будут удалены.')) return;
+    if (!window.confirm('Очистить текущую карту? Загруженные слои и выбранная карта будут удалены.')) return;
     try {
       localStorage.removeItem(PUBLISHED_KEY);
       localStorage.removeItem(ACTIVE_KEY);
     } catch (error) { /* file:// */ }
     saveEditorMapId(null);
-    if (window.ARCHIVE_1789) loadArchive(window.ARCHIVE_1789, 'Текущая карта 1789');
+    state = { layers: [] };
+    selectedLayerId = null;
+    selectedShapeIndex = 0;
+    selectedVertexIndex = -1;
+    selectedPointIndices.clear();
+    checkedShapeIndices.clear();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { /* ignore */ }
     markClean();
     updateCurrentMapInfo();
-    setValidation([{ text: 'Исходная карта 1789 восстановлена.', warn: false }]);
-    showToast('Исходная карта 1789 восстановлена.', 4000);
+    setValidation([{ text: 'Текущая карта очищена. Загрузите папку с файлами.', warn: false }]);
+    showToast('Текущая карта очищена.', 4000);
     renderAll();
     fitPreviewToLayers();
   }
@@ -269,7 +241,7 @@
   function getSavedMaps() {
     try {
       const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-      return Array.isArray(list) ? list : [];
+      return Array.isArray(list) ? list.filter((saved) => saved && !saved.builtIn) : [];
     } catch (error) {
       return [];
     }
@@ -314,35 +286,7 @@
     return { from: from, to: to };
   }
 
-  function seedDefaultMaps() {
-    try {
-      const data = window.ARCHIVE_1919;
-      if (!data || !Array.isArray(data.boundary) || !data.boundary.length) return;
-      const list = getSavedMaps();
-      const index = list.findIndex((saved) => saved && (saved.id === 'map_builtin_1919_1926' || saved.name === DEFAULT_1919_NAME));
-      const stored = list[index];
-      const hasUyezd = !!(stored && stored.data && Array.isArray(stored.data.districts) && stored.data.districts.some(
-        (district) => district && district.name === 'Старорусский уезд' && Array.isArray(district.lines) && district.lines.length
-      ));
-      if (localStorage.getItem(SEEDED_KEY) === BUILTIN_1919_VERSION && stored && stored.dataVersion === BUILTIN_1919_VERSION && hasUyezd) return;
-
-      const item = {
-        id: stored && stored.id ? stored.id : 'map_builtin_1919_1926',
-        name: DEFAULT_1919_NAME,
-        yearFrom: 1919,
-        yearTo: 1926,
-        updated: new Date().toISOString(),
-        builtIn: true,
-        dataVersion: BUILTIN_1919_VERSION,
-        data: JSON.parse(JSON.stringify(data))
-      };
-      if (index >= 0) list[index] = item;
-      else list.push(item);
-      setSavedMaps(list);
-      localStorage.setItem(SEEDED_KEY, BUILTIN_1919_VERSION);
-    } catch (error) { /* file:// */ }
-  }
-
+  // Встроенная карта 1919 больше не подсевается из data/*.js.
   function upsertSavedMap(name, data, options) {
     const opts = options || {};
     const cleanName = String(name || '').trim() || ('Карта ' + (data.yearFrom || 1789) + '-' + (data.yearTo || 1919));
@@ -364,9 +308,7 @@
     if (existing) list[index] = item;
     else list.push(item);
     setSavedMaps(list);
-    // Пользовательские правки отменяют автоподсев встроенной 1919: иначе
-    // seedDefaultMaps при следующем старте может добавить копию поверх.
-    try { localStorage.setItem(SEEDED_KEY, BUILTIN_1919_VERSION); } catch (error) { /* file:// */ }
+    // Встроенная карта больше не подсевается.
     if (els.mapsList && !els.mapsModal.hidden) renderMapsList();
     return item;
   }
@@ -435,8 +377,8 @@
     renderAll();
     fitPreviewToLayers();
     if (els.mapsModal) els.mapsModal.hidden = true;
-    setValidation([{ text: 'Карта «' + item.name + '» открыта для редактирования.', warn: false }]);
-    showToast('Карта «' + item.name + '» открыта для редактирования.', 4000);
+    setValidation([{ text: 'Карта «' + item.name + '» открыта.', warn: false }]);
+    showToast('Карта «' + item.name + '» открыта.', 3000);
   }
 
   function activateSavedMap(item) {
@@ -444,8 +386,8 @@
       localStorage.setItem(PUBLISHED_KEY, JSON.stringify(item.data));
       localStorage.setItem(ACTIVE_KEY, item.id);
       updateCurrentMapInfo();
-      setValidation([{ text: 'Карта «' + item.name + '» теперь показывается на сайте.', warn: false }]);
-      showToast('Карта «' + item.name + '» теперь показывается на сайте. Перезагрузите map.html.', 5000);
+      setValidation([{ text: 'Карта «' + item.name + '» показана на сайте.', warn: false }]);
+      showToast('Карта «' + item.name + '» показана на сайте.', 3500);
     } catch (error) {
       window.alert('Не удалось активировать карту: ' + error.message);
     }
@@ -675,24 +617,20 @@
   }
 
   function init() {
-    els.loginForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (els.password.value === PASSWORD) {
-        authSet('1');
-        els.loginMessage.textContent = '';
-        showWorkspace();
-      } else {
-        els.loginMessage.textContent = 'Неверный пароль.';
-      }
-    });
-
-    els.logout.addEventListener('click', () => {
-      authClear();
-      els.workspace.hidden = true;
-      els.loginView.hidden = false;
-      els.logout.hidden = true;
-      els.password.value = '';
-    });
+    if (els.toolsMenuBtn && els.toolsMenu) {
+      els.toolsMenuBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const open = els.toolsMenu.hidden;
+        els.toolsMenu.hidden = !open;
+        els.toolsMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', (event) => {
+        if (els.toolsMenu.hidden) return;
+        if (els.toolsMenu.contains(event.target) || event.target === els.toolsMenuBtn) return;
+        els.toolsMenu.hidden = true;
+        els.toolsMenuBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
 
     els.folderInput.addEventListener('change', handleFiles);
     els.addLayerBottomBtn.addEventListener('click', addEmptyLayer);
@@ -702,7 +640,6 @@
     if (els.createMapBtn) els.createMapBtn.addEventListener('click', createNewMap);
     if (els.saveAsNewBtn) els.saveAsNewBtn.addEventListener('click', saveCurrentAsNewMap);
     if (els.saveAsBtn) els.saveAsBtn.addEventListener('click', saveCurrentAsSaved);
-    if (els.copyMapsJsonBtn) els.copyMapsJsonBtn.addEventListener('click', copyMapsJsonForDebug);
     document.querySelectorAll('[data-close-maps]').forEach((button) => {
       button.addEventListener('click', () => { els.mapsModal.hidden = true; });
     });
@@ -780,8 +717,7 @@
     if (els.deleteCheckedShapesBtn) els.deleteCheckedShapesBtn.addEventListener('click', deleteCheckedShapes);
 
     const editorFields = [
-      'layerName', 'layerShortName', 'layerYearFrom', 'layerYearTo',
-      'layerModernArea', 'layerColor', 'layerFill'
+      'layerName', 'layerShortName', 'layerColor', 'layerFill'
     ];
     editorFields.forEach((id) => {
       els[id].addEventListener('change', updateLayerFromEditor);
@@ -793,23 +729,17 @@
     loadEditorMapId();
     loadState();
     if (!state.layers.length) {
-      const loaded = loadPublishedIntoEditor();
-      if (!loaded && window.ARCHIVE_1789) {
-        loadArchive(window.ARCHIVE_1789, 'Текущая карта 1789');
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { /* ignore */ }
-      }
+      loadPublishedIntoEditor();
     }
     loadUiSettings();
     initSplitters();
     dirty = false;
     updateCurrentMapInfo();
-    if (authGet() === '1') showWorkspace();
+    showWorkspace();
   }
 
   function showWorkspace() {
-    els.loginView.hidden = true;
     els.workspace.hidden = false;
-    els.logout.hidden = false;
     if (!map && window.EvaMaps) initMap();
     applyUiSettings();
     renderAll();
@@ -1476,9 +1406,6 @@
     els.layerName.value = layer.name;
     els.layerRole.value = layer.role;
     els.layerShortName.value = layer.shortName;
-    els.layerYearFrom.value = String(layer.yearFrom);
-    els.layerYearTo.value = String(layer.yearTo);
-    els.layerModernArea.value = layer.modernArea;
     els.layerColor.value = /^#[0-9a-f]{6}$/i.test(layer.color) ? layer.color : '#a63e30';
     els.layerFill.value = /^#[0-9a-f]{6}$/i.test(layer.fill) ? layer.fill : '#d8b184';
   }
@@ -1489,9 +1416,6 @@
     layer.name = els.layerName.value;
     layer.shortName = els.layerShortName.value;
     layer.role = els.layerRole.value;
-    layer.yearFrom = Number(els.layerYearFrom.value) || 1789;
-    layer.yearTo = Number(els.layerYearTo.value) || 1919;
-    layer.modernArea = els.layerModernArea.value;
     layer.color = els.layerColor.value;
     layer.fill = els.layerFill.value;
     renderLayerList();
@@ -2038,7 +1962,6 @@
       });
       if (!area) return;
       layer.modernArea = area;
-      if (selectedLayerId === layer.id && els.layerModernArea) els.layerModernArea.value = area;
       detected.push({ text: 'Уезд «' + layer.name + '»: определён район «' + area + '».', warn: false });
     });
     if (detected.length) saveState();
@@ -2051,9 +1974,6 @@
 
     state.layers.forEach((layer) => {
       if (!layer.shapes.length) issues.push({ text: 'Слой «' + layer.name + '» не содержит фигур.', warn: true });
-      if (layer.role === 'uezd' && !layer.modernArea) {
-        issues.push({ text: 'Уезд «' + layer.name + '» без современной области — подсказка будет пустой.', warn: true });
-      }
       if (layer.role === 'uezd' && !layer.shapes.some((shape) =>
         (shape.points || []).length >= 3 && (shape.type === 'region' || isClosedRing(shape.points)))) {
         issues.push({ text: 'Уезд «' + layer.name + '»: нет замкнутого контура — поиск по точке и подсветка не работают. Подпись здесь не поможет.', warn: true });
@@ -2101,7 +2021,6 @@
     if (to < from) { const swap = from; from = to; to = swap; }
     from = Math.max(1700, Math.min(2100, from));
     to = Math.max(1700, Math.min(2100, to));
-    const id = from + '-' + to;
 
     const districts = state.layers.filter((layer) => layer.role === 'uezd').map((layer) => {
       const rings = [];
@@ -2186,63 +2105,7 @@
     const data = geo && typeof geo.normalizeMapData === 'function'
       ? geo.normalizeMapData(rawData)
       : rawData;
-    return {
-      data: data,
-      manifest: [
-        { id: '1785', from: 1785, to: 1785, status: 'stub' },
-        { id: id, from: from, to: to, file: 'archive-' + id + '.js' }
-      ],
-      id: id
-    };
-  }
-
-  function download(filename, text, type) {
-    const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function copyMapsJsonForDebug() {
-    const raw = localStorage.getItem(SAVED_KEY) || '[]';
-    let text = raw;
-    try { text = JSON.stringify(JSON.parse(raw), null, 2); } catch (error) { /* оставляем как есть */ }
-    if (!els.mapsJsonOutput) return;
-    els.mapsJsonOutput.hidden = false;
-    els.mapsJsonOutput.value = text;
-    els.mapsJsonOutput.focus();
-    els.mapsJsonOutput.select();
-    let copied = false;
-    try { copied = document.execCommand('copy'); } catch (error) { /* clipboard может быть недоступен */ }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text)
-        .then(() => showToast('JSON карт скопирован в буфер.', 3000))
-        .catch(() => showToast('JSON показан ниже — скопируйте его вручную.', 5000));
-    } else if (copied) {
-      showToast('JSON карт скопирован в буфер.', 3000);
-    } else {
-      showToast('JSON показан ниже — скопируйте его вручную.', 5000);
-    }
-  }
-
-  function downloadExport(format) {
-    const built = buildExport();
-    if (!built.data.districts.length && !built.data.boundary.length) {
-      window.alert('Нечего экспортировать: нет ни уездов, ни границы.');
-      return;
-    }
-    if (format === 'json') {
-      download('archive-' + built.id + '.json', JSON.stringify(built.data, null, 2), 'application/json;charset=utf-8');
-    } else {
-      const text = 'window.MAP_MANIFEST=' + JSON.stringify(built.manifest) + ';\n' +
-        'window.ARCHIVE_CUSTOM=' + JSON.stringify(built.data) + ';\n';
-      download('archive-' + built.id + '.js', text, 'application/javascript;charset=utf-8');
-    }
+    return { data: data };
   }
 
   init();

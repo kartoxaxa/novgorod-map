@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ГИС Атлас Великого Новгорода</title>
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
   <style>
     /* Стабильная ширина страницы: место под полосу прокрутки резервируется всегда */
     html { scrollbar-gutter: stable; }
@@ -139,11 +139,9 @@
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="map.html">Карта</a>
+      <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
       <a href="about.html">О проекте</a>
-      <a href="contacts.html">Контакты</a>
-      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
-    <a class="header-action" href="map.html">Открыть карту</a>
   </header>
 
   <main>
@@ -220,20 +218,11 @@
     <span>Подложка: © OpenStreetMap · © EvaMaps</span>
     <nav aria-label="Ссылки подвала">
       <a href="map.html">Карта</a>
+      <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
       <a href="about.html">О проекте</a>
-      <a href="contacts.html">Контакты</a>
-      <a class="admin-nav-link" href="admin.html" hidden>Редактировать карту</a>
     </nav>
     <span>© ГИС Атлас Великого Новгорода</span>
   </footer>
-  <script src="js/admin-nav.js?v=3"></script>
-  <script>
-    (function () {
-      try {
-        var ok = localStorage.getItem('novgorod_map_admin_auth') === '1' || sessionStorage.getItem('novgorod_map_admin_auth') === '1';
-        document.querySelectorAll('.admin-nav-link').forEach(function (link) { link.hidden = !ok; });
-      } catch (error) { /* ignore */ }
-    })();
-  </script>
+  <script src="js/admin-nav.js?v=4"></script>
 </body>
 </html>

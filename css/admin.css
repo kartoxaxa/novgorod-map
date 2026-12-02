@@ -77,6 +77,22 @@ body.page-admin { overflow: hidden; }
 }
 .edit-toolbar button.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .edit-toolbar button:disabled { opacity: 0.45; cursor: not-allowed; }
+.edit-tools { position: relative; flex: 0 0 auto; }
+.edit-tools-menu {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 250px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+}
+.edit-tools-menu button { width: 100%; text-align: left; }
 .edit-hint { flex: 1 1 260px; font-size: 12px; color: var(--ink-soft); }
 
 .admin-grid {
@@ -228,7 +244,11 @@ body.page-admin { overflow: hidden; }
   resize: vertical;
 }
 
-.maps-modal-card { width: min(720px, calc(100vw - 32px)); }
+.maps-modal-card {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
 .maps-modal-card p { margin: 0 0 14px; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
 .maps-modal-card .field { display: grid; gap: 6px; margin-bottom: 10px; }
 .maps-modal-card .field span { font-size: 12px; color: var(--ink-soft); }
@@ -268,10 +288,17 @@ body.page-admin { overflow: hidden; }
 .point-checklist .point-empty { color: var(--ink-soft); font-size: 12px; line-height: 1.4; padding: 4px; }
 
 @media (max-width: 700px) {
+  body.page-admin { overflow: auto; }
+  .admin-workspace { height: auto; min-height: calc(100dvh - var(--header-h)); padding: 10px; }
+  .admin-toolbar { gap: 6px; }
+  .admin-toolbar input[type="file"] { max-width: 100%; }
   .admin-grid { grid-template-columns: 1fr; }
   .splitter--vertical { display: none; }
-  .admin-sidebar { max-height: 40vh; padding-right: 0; }
-  .admin-main { padding-left: 0; }
+  .admin-sidebar { max-height: none; padding-right: 0; }
+  .admin-main { padding-left: 0; grid-template-rows: auto 48vh 8px auto; }
+  .lower-pane { overflow: visible; }
+  .edit-tools-menu { position: fixed; left: 10px; right: 10px; top: auto; bottom: 12px; min-width: 0; max-height: 60vh; overflow-y: auto; }
   .saved-map-item { align-items: stretch; flex-direction: column; }
   .saved-map-actions { justify-content: flex-start; }
+  .maps-modal-card { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 20px; }
 }

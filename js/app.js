@@ -3,7 +3,7 @@
 
   const settlements = window.NOVGOROD_SETTLEMENTS;
   const history = window.NOVGOROD_HISTORY;
-  const archive = window.ARCHIVE_1785;
+  // Зашитые координаты архивных карт (data/archive-*.js) не загружаем.
   const PUBLISHED_KEY = 'novgorod_map_published_1789';
   const MAPS_KEY = 'novgorod_map_saved_maps_v1';
   const geo = window.NovgorodGeoIndex;
@@ -39,6 +39,7 @@
       const variants = [];
       let changed = false;
       list.forEach((item) => {
+        if (!item || item.builtIn) return;
         const rawData = item && item.data;
         const data = normalizeMapData(rawData);
         if (!isValidMapData(data)) return;
@@ -65,31 +66,11 @@
     }
   }
 
-  function loadStaticVariants() {
-    const variants = [];
-    ['ARCHIVE_1785_1788', 'ARCHIVE_1919', 'ARCHIVE_1935_1944'].forEach((key) => {
-      const data = normalizeMapData(window[key]);
-      if (!isValidMapData(data)) return;
-      const from = Number(data.yearFrom || data.year || 1789);
-      const to = Number(data.yearTo || from);
-      variants.push({
-        name: data.name || ('Карта ' + from + '-' + to),
-        from: from,
-        to: to,
-        // Встроенные архивы выигрывают у localStorage с тем же диапазоном:
-        // на демо-сайте должны показываться проверенные данные из репозитория.
-        priority: 1,
-        data: data
-      });
-    });
-    return variants;
-  }
-
   const published = loadPublishedArchive();
-  const defaultData = published || normalizeMapData(window.ARCHIVE_1789);
-  const ARCHIVE_FROM = Number((defaultData && (defaultData.yearFrom || defaultData.year)) || 1789);
-  const ARCHIVE_TO = Number((defaultData && defaultData.yearTo) || 1919);
-  const collectedVariants = loadSavedVariants().concat(loadStaticVariants());
+  const defaultData = published || null;
+  const ARCHIVE_FROM = Number((defaultData && (defaultData.yearFrom || defaultData.year)) || 1785);
+  const ARCHIVE_TO = Number((defaultData && defaultData.yearTo) || new Date().getFullYear());
+  const collectedVariants = loadSavedVariants();
   if (published) {
     collectedVariants.unshift({
       name: 'Карта сайта',
@@ -108,17 +89,8 @@
     }
   });
   const mapVariants = Array.from(variantsByRange.values());
-  if (!mapVariants.some((variant) => variant.from === ARCHIVE_FROM && variant.to === ARCHIVE_TO)) {
-    mapVariants.push({
-      name: 'Карта ' + ARCHIVE_FROM + '-' + ARCHIVE_TO,
-      from: ARCHIVE_FROM,
-      to: ARCHIVE_TO,
-      priority: 1,
-      data: defaultData
-    });
-  }
   mapVariants.sort((a, b) => b.from - a.from || b.to - a.to || (b.priority || 0) - (a.priority || 0));
-  let currentMap = mapVariants[0];
+  let currentMap = mapVariants[0] || null;
 
   function mapForYear(year) {
     const value = Number(year);
@@ -156,27 +128,20 @@
     suggestions: $('suggestions'),
     resultCard: $('resultCard'),
     resultBody: $('resultBody'),
-    historyCard: $('historyCard'),
+    timelineCard: $('timelineCard'),
     historyTitle: $('historyTitle'),
-    closeHistory: $('closeHistory'),
     yearSlider: $('yearSlider'),
     yearValue: $('yearValue'),
     yearTitle: $('yearTitle'),
     yearNote: $('yearNote'),
     yearTicks: $('yearTicks'),
-    loginButton: $('loginButton'),
-    loginModal: $('loginModal'),
-    loginForm: $('loginForm'),
-    loginPass: $('loginPass'),
-    loginMessage: $('loginMessage'),
-    staffPanel: $('staffPanel'),
     settingsButton: $('settingsButton'),
     settingsPanel: $('settingsPanel'),
     zoomPosition: $('zoomPosition'),
     showScale: $('showScale'),
-    showHistory: $('showHistory'),
-    showLegend: $('showLegend'),
-    legendCard: $('legendCard')
+    legendCard: $('legendCard'),
+    legendToggleBtn: $('legendToggleBtn'),
+    closeLegend: $('closeLegend')
   };
 
   const MAP_CENTER = [31.19785, 58.71425];
@@ -442,22 +407,43 @@
   }
 
   const milestones = history.milestones;
-  const firstYear = milestones[0].year;
-  const lastYear = milestones[milestones.length - 1].year;
+  const firstYear = 1785;
+  const lastYear = Math.max(CURRENT_YEAR, milestones.length ? milestones[milestones.length - 1].year : CURRENT_YEAR);
+  const KEY_YEARS = [1785, 1789, 1919, 1927, 1935, 1945, 2009];
+  const keyYearSet = new Set(KEY_YEARS);
+
+  function renderYearTicks() {
+    const years = Array.from(new Set(
+      milestones.map((item) => item.year).concat(KEY_YEARS, [lastYear])
+    )).filter((year) => year >= firstYear && year <= lastYear).sort((a, b) => a - b);
+    els.yearTicks.innerHTML = years.map((year) =>
+      `<span class="${keyYearSet.has(year) ? 'is-key' : ''}">${year}</span>`
+    ).join('');
+  }
+
   els.yearInput.min = String(firstYear);
+  els.yearInput.max = String(lastYear);
   els.yearSlider.min = String(firstYear);
   els.yearSlider.max = String(lastYear);
   els.yearInput.value = String(START_YEAR);
   els.yearSlider.value = String(START_YEAR);
-  els.yearTicks.innerHTML = milestones.map((item) => `<span>${item.year}</span>`).join('');
+  renderYearTicks();
+  updateTimelineProgress();
 
-  const layersButton = document.querySelector('[data-tool="layers"]');
-  if (layersButton && els.legendCard) {
-    layersButton.addEventListener('click', () => {
-      const shouldShow = els.legendCard.hidden;
-      els.legendCard.hidden = !shouldShow;
-      if (els.showLegend) els.showLegend.checked = shouldShow;
-    });
+  function setLegendOpen(open) {
+    if (!els.legendCard) return;
+    els.legendCard.hidden = !open;
+    if (els.legendToggleBtn) {
+      els.legendToggleBtn.textContent = open ? '×' : 'Обозначения';
+      els.legendToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      els.legendToggleBtn.setAttribute('aria-label', open ? 'Свернуть обозначения' : 'Показать обозначения');
+    }
+  }
+  if (els.legendToggleBtn) {
+    els.legendToggleBtn.addEventListener('click', () => setLegendOpen(els.legendCard.hidden));
+  }
+  if (els.closeLegend) {
+    els.closeLegend.addEventListener('click', () => setLegendOpen(false));
   }
 
   if (els.settingsButton && els.settingsPanel) {
@@ -483,16 +469,6 @@
   if (els.showScale) {
     els.showScale.addEventListener('change', () => {
       document.body.classList.toggle('hide-scale', !els.showScale.checked);
-    });
-  }
-  if (els.showHistory) {
-    els.showHistory.addEventListener('change', () => {
-      els.historyCard.hidden = !els.showHistory.checked;
-    });
-  }
-  if (els.showLegend && els.legendCard) {
-    els.showLegend.addEventListener('change', () => {
-      els.legendCard.hidden = !els.showLegend.checked;
     });
   }
 
@@ -560,7 +536,7 @@
       replaceLayer(historySlot, EvaMaps.layerGroup(layers));
       // При движении ползунка сохраняем зум/центр, к которому пользователь зумился.
       // Поиск и выбор года через форму по-прежнему центрируют карту.
-      if (!preserveView) map.fitBounds(data.view || defaultData.view, { maxZoom: 8, padding: [24, 24] });
+      if (!preserveView && Array.isArray(data.view) && data.view.length === 4) map.fitBounds(data.view, { maxZoom: 8, padding: [24, 24] });
       redrawSlots();
     } else {
       replaceLayer(labelSlot, null);
@@ -574,12 +550,20 @@
     }
   }
 
+  function updateTimelineProgress() {
+    const min = Number(els.yearSlider.min) || firstYear;
+    const max = Number(els.yearSlider.max) || lastYear;
+    const value = Number(els.yearSlider.value);
+    const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
+    els.yearSlider.style.setProperty('--slider-progress', Math.min(100, Math.max(0, percent)) + '%');
+  }
+
   function focusVariant(variant, requestedYear) {
     if (!variant) {
       const year = safeYear(requestedYear, START_YEAR);
       els.yearInput.value = String(year);
       els.yearSlider.value = String(Math.min(Math.max(year, firstYear), lastYear));
-      els.historyCard.classList.remove('is-collapsed');
+      updateTimelineProgress();
       renderHistory(Number(els.yearSlider.value));
       return Number(els.yearSlider.value);
     }
@@ -592,14 +576,15 @@
     }
     els.yearInput.value = String(year);
     els.yearSlider.value = String(year);
-    els.historyCard.classList.remove('is-collapsed');
+    updateTimelineProgress();
     renderHistory(year, variant);
     return year;
   }
 
-  els.yearSlider.addEventListener('input', () => renderHistory(Number(els.yearSlider.value), null, true));
-  els.closeHistory.addEventListener('click', () => els.historyCard.classList.add('is-collapsed'));
-  els.historyCard.addEventListener('dblclick', () => els.historyCard.classList.remove('is-collapsed'));
+  els.yearSlider.addEventListener('input', () => {
+    updateTimelineProgress();
+    renderHistory(Number(els.yearSlider.value), null, true);
+  });
 
   function showResult(html) {
     els.resultBody.innerHTML = html;
@@ -744,7 +729,6 @@
     const { state, county } = addressParts(item);
     const inside = /\u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c/i.test(state);
     const name = placeName(item);
-    els.historyCard.classList.remove('is-collapsed');
 
     const lng = Number(item.lon);
     const lat = Number(item.lat);
@@ -769,6 +753,7 @@
       };
       activeModernArea = hitOnTarget ? hitOnTarget.modernArea : geo.modernAreaAt(lng, lat);
       historicLabel = renderSelection();
+      els.historyTitle.textContent = historicLabel ? `${name} — ${historicLabel}` : String(name);
       if (!historicLabel && hitOnTarget && hitOnTarget.district) {
         historicLabel = hitOnTarget.district.name;
         activeModernArea = hitOnTarget.modernArea;
@@ -998,30 +983,6 @@
       return;
     }
     geocodePlace(placeText, what, year);
-  });
-
-  function openLogin() {
-    els.loginModal.hidden = false;
-    els.loginMessage.textContent = 'Введите пароль сотрудника.';
-  }
-  function closeLogin() { els.loginModal.hidden = true; }
-
-  els.loginButton.addEventListener('click', openLogin);
-  document.querySelectorAll('[data-close-login]').forEach((node) => node.addEventListener('click', closeLogin));
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !els.loginModal.hidden) closeLogin();
-  });
-  els.loginForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (els.loginPass.value === 'admin') {
-      try { localStorage.setItem('novgorod_map_admin_auth', '1'); } catch (error) { /* file:// */ }
-      document.querySelectorAll('.admin-nav-link').forEach((node) => { node.hidden = false; });
-      els.loginMessage.textContent = 'Вход выполнен.';
-      els.staffPanel.hidden = false;
-      closeLogin();
-    } else {
-      els.loginMessage.textContent = 'Неверный пароль.';
-    }
   });
 
   renderHistory(START_YEAR);
