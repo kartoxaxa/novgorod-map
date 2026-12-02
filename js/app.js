@@ -296,7 +296,7 @@
       if (currentMap && ring) {
         const layer = EvaMaps.polygon([ring], {
           color: '#7d2f24', weight: 4, opacity: 1,
-          fillColor: activeUezd.fill || '#d8b184', fillOpacity: 0.42,
+          fillColor: activeUezd.fill || '#d8b184', fillOpacity: 0.52,
           interactive: false, clickable: false
         });
         replaceLayer(highlightSlot, layer);
@@ -335,7 +335,7 @@
       const layer = EvaMaps.layerGroup(rings.map((ring) =>
         EvaMaps.polygon([ring], {
           color: style.color, weight: 3, opacity: 1,
-          fillColor: style.fillColor, fillOpacity: 0.3,
+          fillColor: style.fillColor, fillOpacity: 0.4,
           interactive: false, clickable: false
         })
       ));
@@ -522,7 +522,7 @@
           if (!ring || !district.fill) return;
           layers.push(EvaMaps.polygon([ring], {
             color: district.color, weight: 2, opacity: 0.95,
-            fillColor: district.fill, fillOpacity: 0.18,
+            fillColor: district.fill, fillOpacity: 0.22,
             interactive: false, clickable: false
           }));
         });
@@ -545,7 +545,7 @@
         if (patch.type === 'region' || patch.ring) {
           layers.push(EvaMaps.polygon([points], {
             color: patch.color || '#7d2f24', weight: 2, opacity: 1,
-            fillColor: patch.fill || '#d8b184', fillOpacity: 0.18,
+            fillColor: patch.fill || '#d8b184', fillOpacity: 0.22,
             interactive: false, clickable: false
           }));
         } else {

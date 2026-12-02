@@ -1641,7 +1641,7 @@
         if (shape.type === 'region') {
           const polygon = EvaMaps.polygon([closeRing(points)], {
             color: color, weight: weight, opacity: 1,
-            fillColor: fill, fillOpacity: layer.role === 'uezd' ? 0.18 : 0.08,
+            fillColor: fill, fillOpacity: layer.role === 'uezd' ? 0.24 : 0.12,
             interactive: mouseEdit, clickable: mouseEdit
           });
           polygon.on('click', selectShape);
