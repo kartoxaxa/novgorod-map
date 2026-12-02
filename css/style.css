@@ -516,15 +516,22 @@ button { font: inherit; cursor: pointer; }
   box-shadow: 0 1px 5px rgba(60, 34, 27, 0.35);
 }
 .year-ticks {
-  display: flex;
-  justify-content: space-between;
-  gap: 2px;
-  min-height: 15px;
+  position: relative;
+  height: 28px;
+  margin-top: 4px;
   color: var(--ink-soft);
-  font-size: 9px;
-  line-height: 1.2;
+  font-size: 10px;
+  line-height: 1.1;
 }
-.year-ticks span { white-space: nowrap; }
+.year-ticks span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.year-ticks span:first-child { transform: none; }
+.year-ticks span:last-child { transform: translateX(-100%); }
+.year-ticks span.is-alt { top: 12px; }
 .year-ticks .is-key { color: var(--ink); font-weight: 700; }
 .year-note { margin: 8px 0 0; color: var(--ink-soft); font-size: 10px; }
 

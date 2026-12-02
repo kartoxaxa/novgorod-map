@@ -126,8 +126,6 @@
     yearInput: $('yearInput'),
     placeInput: $('placeInput'),
     suggestions: $('suggestions'),
-    resultCard: $('resultCard'),
-    resultBody: $('resultBody'),
     timelineCard: $('timelineCard'),
     historyTitle: $('historyTitle'),
     yearSlider: $('yearSlider'),
@@ -427,12 +425,16 @@
   const keyYearSet = new Set(KEY_YEARS);
 
   function renderYearTicks() {
-    const years = Array.from(new Set(
-      milestones.map((item) => item.year).concat(KEY_YEARS, [lastYear])
-    )).filter((year) => year >= firstYear && year <= lastYear).sort((a, b) => a - b);
-    els.yearTicks.innerHTML = years.map((year) =>
-      `<span class="${keyYearSet.has(year) ? 'is-key' : ''}">${year}</span>`
-    ).join('');
+    const years = Array.from(new Set(KEY_YEARS.concat([firstYear, lastYear])))
+      .filter((year) => year >= firstYear && year <= lastYear)
+      .sort((a, b) => a - b);
+    let previous = null;
+    els.yearTicks.innerHTML = years.map((year) => {
+      const left = lastYear > firstYear ? ((year - firstYear) / (lastYear - firstYear)) * 100 : 0;
+      const alt = previous !== null && year - previous < 12;
+      previous = year;
+      return `<span class="${keyYearSet.has(year) ? 'is-key' : ''}${alt ? ' is-alt' : ''}" style="left:${left.toFixed(3)}%">${year}</span>`;
+    }).join('');
   }
 
   els.yearInput.min = String(firstYear);
@@ -520,14 +522,14 @@
         });
         (district.lines || []).forEach((line) => {
           layers.push(EvaMaps.polyline(line, {
-            color: district.color, weight: 3, opacity: 1,
+            color: district.color, weight: 2, opacity: 1,
             interactive: false, clickable: false
           }));
         });
       });
       data.boundary.forEach((line) => {
         layers.push(EvaMaps.polyline(line, {
-          color: '#000000', weight: 9, opacity: 1,
+          color: '#000000', weight: 2, opacity: 1,
           interactive: false, clickable: false
         }));
       });
@@ -542,7 +544,7 @@
           }));
         } else {
           layers.push(EvaMaps.polyline(points, {
-            color: patch.color || '#7d2f24', weight: 4, opacity: 1,
+            color: patch.color || '#7d2f24', weight: 2, opacity: 1,
             interactive: false, clickable: false
           }));
         }
@@ -600,9 +602,8 @@
     renderHistory(Number(els.yearSlider.value), null, true);
   });
 
-  function showResult(html) {
-    els.resultBody.innerHTML = html;
-    els.resultCard.hidden = false;
+  function showResult() {
+    // Сводка под поиском отключена: результат показывается маркером и подсветкой на карте.
   }
 
   function summaryLine(what, year) {
@@ -621,16 +622,6 @@
     }).join('');
     return `<p class="result-meta">\u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e \u0432\u043e \u0432\u0441\u0435\u0445 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0445 \u043a\u0430\u0440\u0442\u0430\u0445 (${hits.length}). \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u0434\u0438\u0430\u043f\u0430\u0437\u043e\u043d, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0443\u0436\u043d\u0443\u044e \u043a\u0430\u0440\u0442\u0443:</p><ul class="result-hits">${items}</ul>`;
   }
-
-  els.resultBody.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-hit-index]');
-    if (!button) return;
-    const hit = lastHits[Number(button.dataset.hitIndex)];
-    if (!hit || !hit.variant) return;
-    const requested = safeYear(els.yearInput.value, hit.variant.from);
-    const year = Math.min(Math.max(requested, hit.variant.from), hit.variant.to);
-    focusVariant(hit.variant, year);
-  });
 
   function showLocalResult(place, what, year) {
     const requestedYear = safeYear(year, START_YEAR);
@@ -723,6 +714,7 @@
   let searchSerial = 0;
 
   function renderExternalCandidates(items, what, year) {
+    if (!els.resultBody) return;
     const list = items.map((item, index) => {
       const { state, county } = addressParts(item);
       return `<button class="candidate${index === 0 ? ' is-active' : ''}" type="button" data-index="${index}">

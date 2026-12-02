@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=41">
+  <link rel="stylesheet" href="css/style.css?v=42">
   <style>
     /* Палитра страницы «О проекте» */
     .page-map {
@@ -247,11 +247,7 @@
             </label>
             <button class="btn btn--dark btn--block" type="submit">Показать на карте</button>
           </form>
-          <p class="hint">Введите название уезда — он подсветится целиком. Или введите деревню: маркер и подсветка покажут, в какой уезд она попадает. Город вне старых контуров не подсвечивается.</p>
-        </section>
-
-        <section id="resultCard" class="card result-card" aria-live="polite" hidden>
-          <div id="resultBody"></div>
+          <p class="hint">Введите название уезда — он подсветится целиком. Или введите деревню: маркер появится в любом случае, а подсветка уезда — если точка попала в загруженный контур.</p>
         </section>
       </aside>
 
@@ -321,7 +317,7 @@
   <script src="data/settlements.js?v=32"></script>
   <script src="data/history.js?v=32"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/app.js?v=59"></script>
+  <script src="js/app.js?v=60"></script>
   <script src="js/admin-nav.js?v=4"></script>
   <script>
     (function () {

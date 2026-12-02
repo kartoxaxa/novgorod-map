@@ -1623,7 +1623,7 @@
       const isPatch = layer.role === 'patch';
       const color = isBoundary ? '#000000' : (isPatch ? '#7d2f24' : layer.color);
       const fill = layer.fill;
-      const weight = isBoundary ? 9 : (isPatch ? 4 : 2);
+      const weight = 2;
 
       layer.shapes.forEach((shape, shapeIndex) => {
         const points = shape.points || [];
