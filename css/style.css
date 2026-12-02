@@ -522,9 +522,11 @@ button { font: inherit; cursor: pointer; }
   margin-top: 4px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
 }
+.year-ticks::-webkit-scrollbar { display: none; }
 .year-tick {
   flex: 0 0 auto;
   min-width: 34px;
