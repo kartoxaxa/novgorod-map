@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>О проекте — ГИС Атлас Великого Новгорода</title>
+  <title>О проекте — ГИС-атлас Великого Новгорода</title>
   <link rel="stylesheet" href="css/style.css?v=44">
   <style>
     /* Поля страницы: по 1,5 см слева и справа по всей площади */
@@ -18,7 +18,7 @@
       grid-template-columns: 345px minmax(0, 1fr);
       column-gap: 48px;
       margin: 1cm 1.5cm 2cm;
-      padding: 30px;
+      padding: 1.5cm 30px 30px;
       align-items: start;
       background-color: var(--paper);
       background-image:
@@ -67,88 +67,79 @@
     .tab-panel.is-active { display: block; }
     .tab-panel[hidden] { display: none; }
     .about-tabs .about-lead,
-    .about-tabs .section { padding-left: 0; padding-right: 0; }
+    .about-tabs .section { padding-left: 0; padding-right: 0; padding-top: 0; }
     .about-tabs .about-lead { padding-bottom: 26px; }
+    .about-tabs .section-head,
+    .about-tabs .about-lead .section-head { max-width: none; }
+    .about-tabs .about-lead p { max-width: none; }
+    .about-tabs p { text-align: justify; }
 
     .archive-credit { margin: 18px 0 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
     .archive-credit a { color: var(--accent); }
     .archive-credit a:hover { color: var(--accent-dark); }
 
-    /* Сканы карт */
+    /* Сканы карт: по одному в столбик */
     .scan-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
       margin-top: 22px;
     }
     .scan-card {
       margin: 0;
-      padding: 10px;
-      background: rgba(255, 250, 242, 0.86);
+      padding: 14px;
+      background: rgba(255, 250, 242, 0.9);
       border: 1px solid var(--line);
       border-radius: 12px;
       box-shadow: 0 10px 26px rgba(70, 35, 25, 0.06);
     }
     .scan-card img {
       display: block;
-      width: 100%;
+      width: min(50vw, 100%);
       height: auto;
+      margin: 0 auto;
       border: 1px solid var(--line);
       border-radius: 8px;
     }
     .scan-caption {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      margin-top: 10px;
-      padding: 0;
-      background: none;
-      border: 0;
+      width: min(50vw, 100%);
+      margin: 12px auto 0;
       color: var(--accent-dark);
-      font-family: inherit;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.35;
+      line-height: 1.4;
       text-align: left;
-      cursor: pointer;
     }
-    .scan-caption:hover { color: var(--accent); }
-    .scan-caption::after {
-      content: '+';
-      flex: 0 0 auto;
-      font-size: 18px;
-      line-height: 1;
-    }
-    .scan-caption[aria-expanded="true"]::after { content: '−'; }
-    .scan-text {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--line);
+    .scan-desc {
+      width: min(50vw, 100%);
+      min-height: 90px;
+      margin: 14px auto 0;
+      padding: 12px 14px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
       color: var(--ink-soft);
       font-size: 13px;
       line-height: 1.6;
     }
-    .scan-text[hidden] { display: none; }
+    .scan-desc-hint { opacity: 0.6; }
     .about-lead h1 { font-size: clamp(30px, 3.4vw, 44px); margin: 14px 0 18px; }
     .about-lead .nowrap { white-space: nowrap; }
     .about-lead p { max-width: 720px; margin: 0; font-size: 15px; line-height: 1.75; }
     .about-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
     @media (max-width: 1100px) {
-      .about-tabs { grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); column-gap: clamp(18px, 3vw, 40px); padding: 24px; }
+      .about-tabs { grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); column-gap: clamp(18px, 3vw, 40px); padding: 1.5cm 24px 24px; }
       .chapter-nav button { padding: 13px 15px; font-size: 14px; letter-spacing: 0.04em; white-space: normal; }
     }
     @media (max-width: 760px) {
       .site-header,
       .section,
       .site-footer { padding-left: 14px; padding-right: 14px; }
-      .about-tabs { margin: 12px; padding: 20px; }
+      .about-tabs { margin: 12px; padding: 1.5cm 20px 20px; }
       .about-lead h1 { font-size: 34px; }
       .about-sources { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
-      .about-tabs { grid-template-columns: 1fr; row-gap: 20px; padding: 16px; }
+      .about-tabs { grid-template-columns: 1fr; row-gap: 20px; padding: 1.5cm 16px 16px; }
       .chapter-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
       .chapter-nav button { flex: 1 1 auto; width: auto; padding: 9px 11px; font-size: 12px; border-radius: 6px; }
       .about-lead h1 { font-size: 28px; }
@@ -161,7 +152,7 @@
   <header class="site-header">
     <a class="logo" href="index.html" aria-label="На главную">
       <span class="logo-mark" aria-hidden="true">Н</span>
-      <span class="logo-text"><strong>ГИС Атлас</strong><span>Великого Новгорода</span></span>
+      <span class="logo-text"><strong>ГИС-атлас</strong><span>Великого Новгорода</span></span>
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="map.html">Карта</a>
@@ -188,10 +179,10 @@
         </p>
       </div>
 
-      <p class="archive-credit"><a href="https://gano53.ru/" target="_blank" rel="noopener noreferrer">Фон: сайт Государственного архива Новгородской области</a></p>
+      <p class="archive-credit"><a href="https://gano53.ru/" target="_blank" rel="noopener noreferrer">Сайт Государственного архива Новгородской области</a></p>
     </section>
 
-    <section class="section tab-panel" id="panel-capabilities" role="tabpanel" aria-labelledby="tab-capabilities" data-tab-panel="capabilities" hidden style="padding-top:20px;">
+    <section class="section tab-panel" id="panel-capabilities" role="tabpanel" aria-labelledby="tab-capabilities" data-tab-panel="capabilities" hidden>
       <div class="section-head">
         <span class="kicker">Что уже работает</span>
         <h2>Возможности ГИС-атласа</h2>
@@ -223,7 +214,7 @@
       <div class="section-head">
         <span class="kicker">Откуда берутся данные</span>
         <h2>Источники</h2>
-        <p>Карты не привязаны к локальному диску пользователя: сохранённые копии хранятся в браузере самого сайта.</p>
+        <p>В качестве основных источников были использованы «Справочник административно-территориального деления Новгородской губернии и области» (2009 г.) и отсканированные исторические карты Новгородской губернии и области за период XVIII–XXI веков.</p>
       </div>
       <div class="about-sources">
         <article class="card">
@@ -247,59 +238,45 @@
 
     <section class="section tab-panel" id="panel-maps" role="tabpanel" aria-labelledby="tab-maps" data-tab-panel="maps" hidden>
       <div class="section-head">
-        <span class="kicker">Сканы приложений</span>
+        <span class="kicker">Из истории изменений административно-территориальных границ Новгородской губернии и области в XVIII-XXI веках</span>
         <h2>Карты</h2>
-        <p>Сканы карт-приложений в порядке нумерации. Нажмите на подпись под картой, чтобы раскрыть описание.</p>
+        <p>Сканы исторических карт Новгородской губернии и области в хронологическом порядке.</p>
       </div>
       <div class="scan-grid">
         <figure class="scan-card">
-          <img src="data/scan/map-03.jpg" alt="Приложения-карты 3" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-03">Приложения-карты 3</button>
-            <div class="scan-text" id="scan-text-03" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-03.jpg" alt="Новгородское наместничество (1785 г.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Новгородское наместничество (1785 г.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
         <figure class="scan-card">
-          <img src="data/scan/map-04.jpg" alt="Приложения-карты 4" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-04">Приложения-карты 4</button>
-            <div class="scan-text" id="scan-text-04" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-04.jpg" alt="Новгородское наместничество (1789 г.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Новгородское наместничество (1789 г.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
         <figure class="scan-card">
-          <img src="data/scan/map-05.jpg" alt="Приложения-карты 5" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-05">Приложения-карты 5</button>
-            <div class="scan-text" id="scan-text-05" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-05.jpg" alt="Новгородская губерния (1850-1918 гг.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Новгородская губерния (1850-1918 гг.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
         <figure class="scan-card">
-          <img src="data/scan/map-06.jpg" alt="Приложения-карты 6" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-06">Приложения-карты 6</button>
-            <div class="scan-text" id="scan-text-06" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-06.jpg" alt="Новгородская губерния (1919 г.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Новгородская губерния (1919 г.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
         <figure class="scan-card">
-          <img src="data/scan/map-07.jpg" alt="Приложения-карты 7" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-07">Приложения-карты 7</button>
-            <div class="scan-text" id="scan-text-07" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-07.jpg" alt="Новгородский и Боровичский округ Ленинградской области (1927 г.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Новгородский и Боровичский округ Ленинградской области (1927 г.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
         <figure class="scan-card">
-          <img src="data/scan/map-08.jpg" alt="Приложения-карты 8" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-08">Приложения-карты 8</button>
-            <div class="scan-text" id="scan-text-08" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-08.jpg" alt="Ленинградская область как часть Новгородской области (1935 г.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Ленинградская область как часть Новгородской области (1935 г.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
         <figure class="scan-card">
-          <img src="data/scan/map-09.jpg" alt="Приложения-карты 9" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
-          <figcaption>
-            <button type="button" class="scan-caption" aria-expanded="false" aria-controls="scan-text-09">Приложения-карты 9</button>
-            <div class="scan-text" id="scan-text-09" hidden>Тестовая подпись</div>
-          </figcaption>
+          <img src="data/scan/map-09.jpg" alt="Новгородская область (1945 г.)" loading="lazy" decoding="async" onerror="this.closest('.scan-card').hidden=true">
+          <figcaption class="scan-caption">Новгородская область (1945 г.)</figcaption>
+          <div class="scan-desc"><span class="scan-desc-hint">Место для текстового описания</span></div>
         </figure>
       </div>
       <p class="about-note" id="scansEmpty">Сканы пока не добавлены.</p>
@@ -323,7 +300,7 @@
       <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
       <a href="about.html">О проекте</a>
     </nav>
-    <span>© ГИС Атлас Великого Новгорода</span>
+    <span>© ГИС-атлас Великого Новгорода</span>
   </footer>
 
   <script src="js/admin-nav.js?v=4"></script>
@@ -374,16 +351,6 @@
   </script>
   <script>
     (function () {
-      var captions = Array.prototype.slice.call(document.querySelectorAll('.scan-caption'));
-      captions.forEach(function (button) {
-        button.addEventListener('click', function () {
-          var expanded = button.getAttribute('aria-expanded') === 'true';
-          var text = document.getElementById(button.getAttribute('aria-controls'));
-          button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-          if (text) text.hidden = expanded;
-        });
-      });
-
       function updateScansEmpty() {
         var empty = document.getElementById('scansEmpty');
         if (!empty) return;
