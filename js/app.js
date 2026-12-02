@@ -425,16 +425,22 @@
   const keyYearSet = new Set(KEY_YEARS);
 
   function renderYearTicks() {
-    const years = Array.from(new Set(KEY_YEARS.concat([firstYear, lastYear])))
-      .filter((year) => year >= firstYear && year <= lastYear)
-      .sort((a, b) => a - b);
-    let previous = null;
-    els.yearTicks.innerHTML = years.map((year) => {
-      const left = lastYear > firstYear ? ((year - firstYear) / (lastYear - firstYear)) * 100 : 0;
-      const alt = previous !== null && year - previous < 12;
-      previous = year;
-      return `<span class="${keyYearSet.has(year) ? 'is-key' : ''}${alt ? ' is-alt' : ''}" style="left:${left.toFixed(3)}%">${year}</span>`;
-    }).join('');
+    const years = [];
+    for (let year = firstYear; year <= lastYear; year += 1) years.push(year);
+    els.yearTicks.innerHTML = years.map((year) =>
+      `<button type="button" class="year-tick${keyYearSet.has(year) ? ' is-key' : ''}" data-year="${year}">${year}</button>`
+    ).join('');
+  }
+
+  function syncYearTicks(year) {
+    if (!els.yearTicks) return;
+    const target = els.yearTicks.querySelector('.year-tick.is-current');
+    if (target) target.classList.remove('is-current');
+    const current = els.yearTicks.querySelector(`[data-year="${year}"]`);
+    if (!current) return;
+    current.classList.add('is-current');
+    const left = current.offsetLeft - (els.yearTicks.clientWidth - current.offsetWidth) / 2;
+    els.yearTicks.scrollLeft = Math.max(0, left);
   }
 
   els.yearInput.min = String(firstYear);
@@ -572,6 +578,7 @@
     const value = Number(els.yearSlider.value);
     const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
     els.yearSlider.style.setProperty('--slider-progress', Math.min(100, Math.max(0, percent)) + '%');
+    syncYearTicks(value);
   }
 
   function focusVariant(variant, requestedYear) {
@@ -600,6 +607,16 @@
   els.yearSlider.addEventListener('input', () => {
     updateTimelineProgress();
     renderHistory(Number(els.yearSlider.value), null, true);
+  });
+  els.yearTicks.addEventListener('click', (event) => {
+    const button = event.target.closest('.year-tick');
+    if (!button) return;
+    const year = Number(button.dataset.year);
+    if (!Number.isFinite(year)) return;
+    els.yearInput.value = String(year);
+    els.yearSlider.value = String(year);
+    updateTimelineProgress();
+    renderHistory(year, null, true);
   });
 
   function showResult() {
