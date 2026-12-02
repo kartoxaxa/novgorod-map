@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
   <title>О проекте — ГИС Атлас Великого Новгорода</title>
-  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/style.css?v=38">
   <style>
     /* Стабильная ширина страницы: место под полосу прокрутки резервируется всегда */
     html { scrollbar-gutter: stable; }
@@ -333,12 +333,29 @@
       .page-about .header-action { grid-area: action; justify-self: end; }
       .page-about .site-nav {
         grid-area: nav;
-        justify-self: center;
-        justify-content: center;
+        justify-self: stretch;
+        justify-content: flex-start;
         width: 100%;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
       }
-      .about-lead h1 { font-size: 24px; }
+      .page-about .site-nav::-webkit-scrollbar { display: none; }
+      .page-about .site-nav a { flex: 0 0 auto; padding: 8px 10px; font-size: 12px; }
+      .about-lead h1 { font-size: 24px; white-space: normal; }
+      .about-lead p,
+      .about-features-head p,
+      .about-sources-head p,
+      .about-timeline-head p { white-space: normal; }
+      .about-sources-head h2,
+      .about-timeline-head h2 { white-space: normal; }
+      .about-search-field { flex-basis: 100%; }
+      .page-about .about-search-btn { width: 100%; }
+      .about-timeline-scale { overflow-x: auto; padding-bottom: 6px; }
+      .about-timeline-bar,
+      .about-timeline-years { min-width: 560px; }
+      .page-about main > section { padding: 40px 18px; }
       .about-sources { grid-template-columns: 1fr; }
     }
     @media (max-width: 768px) {
@@ -397,13 +414,13 @@
         </article>
         <article class="feature-card">
           <h3>Поиск по местам</h3>
-          <p>Поиск ищет уезд или населённый пункт строго внутри загруженных контуров. Точки вне старых границ не подсвечиваются.</p>
+          <p>Маркер ставится для любого найденного города или деревни. Если точка попадает в загруженный контур, дополнительно подсвечивается уезд или район.</p>
           <a href="map.html">Попробовать поиск →</a>
         </article>
         <article class="feature-card">
           <h3>Редактор карт</h3>
-          <p>Сотрудник архива может править точки границ мышью, создавать слои и сохранять несколько карт прямо в сайте.</p>
-          <a href="admin.html">Войти в редактор →</a>
+          <p>Редактор открывается сразу: можно создавать карты, загружать папки с файлами и сохранять несколько карт прямо в сайте.</p>
+          <a href="admin.html">Открыть редактор →</a>
         </article>
       </div>
     </section>
@@ -471,8 +488,8 @@
           <p>В редакторе есть раздел «Карты»: можно сохранить текущую карту под названием, открыть любую копию для правки, сделать её активной или удалить.</p>
         </article>
         <article class="card">
-          <h2>Доступ сотрудникам</h2>
-          <p>Вход в редактор выполняется демо-паролем, и после входа ссылка «Редактировать карту» остаётся в шапке на всех страницах до выхода.</p>
+          <h2>Редактор карт</h2>
+          <p>Редактор доступен без входа: ссылка «Редактировать карту» находится в шапке на всех страницах.</p>
         </article>
       </div>
     </section>
@@ -480,7 +497,7 @@
     <section class="section" style="background:var(--gano-red);color:#fff;">
       <div class="section-head">
         <h2 style="color:#fff;">Что планируется</h2>
-        <p style="color:rgba(255,255,255,.85);">Граница 1919–1926 годов уже подключена. Следующий этап — добавить к ней уездное деление и подписи из архивных источников.</p>
+        <p style="color:rgba(255,255,255,.85);">Текущая версия уже работает с вашими картами: загружайте файлы в редакторе, сохраняйте диапазоны лет и показывайте нужную карту на сайте.</p>
       </div>
       <a class="btn btn--outline" href="map.html">Вернуться к карте</a>
     </section>

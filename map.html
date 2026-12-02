@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/style.css?v=38">
   <style>
     /* Палитра страницы «О проекте» */
     .page-map {
@@ -200,12 +200,16 @@
       .page-map .header-action { grid-area: action; justify-self: end; }
       .page-map .site-nav {
         grid-area: nav;
-        justify-self: center;
-        justify-content: center;
+        justify-self: stretch;
+        justify-content: flex-start;
         width: 100%;
-        flex-wrap: wrap;
-        overflow: visible;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
       }
+      .page-map .site-nav::-webkit-scrollbar { display: none; }
+      .page-map .site-nav a { flex: 0 0 auto; padding: 8px 10px; font-size: 12px; }
     }
   </style>
   <link rel="stylesheet" href="css/rf-light.css?v=1">
@@ -317,7 +321,7 @@
   <script src="data/settlements.js?v=32"></script>
   <script src="data/history.js?v=32"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/app.js?v=58"></script>
+  <script src="js/app.js?v=59"></script>
   <script src="js/admin-nav.js?v=4"></script>
   <script>
     (function () {

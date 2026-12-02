@@ -334,20 +334,6 @@
     }
 
     if (rings.length && style) {
-      if (!markerSlot.current) {
-        markerSlot.current = EvaMaps.marker([lng, lat], {
-          title: activePlace.name,
-          icon: {
-            url: PIN_URL,
-            size: [28, 35],
-            anchor: [14, 35],
-            popupAnchor: [0, -39]
-          },
-          keyboard: true
-        });
-        markerSlot.current.setPopup(EvaMaps.popup().setText(activePlace.name));
-        markerSlot.current.addTo(map);
-      }
       const layer = EvaMaps.layerGroup(rings.map((ring) =>
         EvaMaps.polygon([ring], {
           color: style.color, weight: 3, opacity: 1,
@@ -358,12 +344,40 @@
       replaceLayer(highlightSlot, layer);
       if (shouldPan) fitRings(rings, 10);
     } else {
-      // Точка вне загруженных контуров: не ставим маркер и не уводим карту.
-      if (markerSlot.current) {
+      replaceLayer(highlightSlot, null);
+    }
+
+    // Маркер ставим для любого найденного города/деревни, даже если точка
+    // не попала в загруженные контуры и подсвечивать нечего.
+    if (!markerSlot.current) {
+      markerSlot.current = EvaMaps.marker([lng, lat], {
+        title: activePlace.name,
+        icon: {
+          url: PIN_URL,
+          size: [28, 35],
+          anchor: [14, 35],
+          popupAnchor: [0, -39]
+        },
+        keyboard: true
+      });
+      markerSlot.current.setPopup(EvaMaps.popup().setText(activePlace.name));
+      markerSlot.current.addTo(map);
+    } else {
+      if (typeof markerSlot.current.setLngLat === 'function') {
+        markerSlot.current.setLngLat([lng, lat]);
+      } else {
         markerSlot.current.remove();
         markerSlot.current = null;
+        return renderSelection(shouldPan);
       }
-      replaceLayer(highlightSlot, null);
+      if (typeof markerSlot.current.setPopup === 'function') {
+        markerSlot.current.setPopup(EvaMaps.popup().setText(activePlace.name));
+      }
+    }
+    if (shouldPan && !rings.length) {
+      const zoom = Math.max(map.getZoom(), 8);
+      if (typeof map.setView === 'function') map.setView([lng, lat], zoom);
+      else if (typeof map.panTo === 'function') map.panTo([lng, lat]);
     }
     return label;
   }
@@ -752,7 +766,7 @@
         lat: lat
       };
       activeModernArea = hitOnTarget ? hitOnTarget.modernArea : geo.modernAreaAt(lng, lat);
-      historicLabel = renderSelection();
+      historicLabel = renderSelection(true);
       els.historyTitle.textContent = historicLabel ? `${name} — ${historicLabel}` : String(name);
       if (!historicLabel && hitOnTarget && hitOnTarget.district) {
         historicLabel = hitOnTarget.district.name;

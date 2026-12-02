@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ГИС Атлас Великого Новгорода</title>
-  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/style.css?v=38">
   <style>
     /* Стабильная ширина страницы: место под полосу прокрутки резервируется всегда */
     html { scrollbar-gutter: stable; }
@@ -122,11 +122,16 @@
       .page-home .header-action { grid-area: action; justify-self: end; }
       .page-home .site-nav {
         grid-area: nav;
-        justify-self: center;
-        justify-content: center;
+        justify-self: stretch;
+        justify-content: flex-start;
         width: 100%;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
       }
+      .page-home .site-nav::-webkit-scrollbar { display: none; }
+      .page-home .site-nav a { flex: 0 0 auto; padding: 8px 10px; font-size: 12px; }
     }
   </style>
   <link rel="stylesheet" href="css/rf-light.css?v=1">
