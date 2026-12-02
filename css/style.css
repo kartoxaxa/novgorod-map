@@ -647,8 +647,9 @@ button { font: inherit; cursor: pointer; }
   .section { padding: 48px 20px; }
   .feature-grid { grid-template-columns: 1fr; }
   .site-footer { flex-direction: column; align-items: flex-start; padding: 22px 20px; }
-  .map-layout { grid-template-columns: 1fr; grid-template-rows: clamp(150px, 30vh, 240px) minmax(0, 1fr); }
-  .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; gap: 8px; }
+  .map-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .sidebar { height: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; gap: 8px; }
+  .request-card { position: static; }
   .request-card { padding: 10px 12px; border-radius: 12px; }
   .request-card h2 { display: none; }
   #requestForm { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 6px 8px; align-items: end; }
