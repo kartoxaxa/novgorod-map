@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>О проекте — ГИС-атлас Великого Новгорода</title>
+  <title>О проекте — ГИС-Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="css/style.css?v=44">
   <style>
     /* Поля страницы: по 1,5 см слева и справа по всей площади */
@@ -18,7 +18,7 @@
       grid-template-columns: 345px minmax(0, 1fr);
       column-gap: 48px;
       margin: 1cm 1.5cm 2cm;
-      padding: 1.5cm 30px 30px;
+      padding: 1.5cm calc(30px + 1cm) 30px 30px;
       align-items: start;
       background-color: var(--paper);
       background-image:
@@ -73,6 +73,10 @@
     .about-tabs .about-lead .section-head { max-width: none; }
     .about-tabs .about-lead p { max-width: none; }
     .about-tabs p { text-align: justify; }
+    .about-tabs .about-lead h1 { font-family: var(--serif); }
+    .about-tabs .chapter-nav button { font-family: var(--serif); font-weight: 400; }
+    .about-lead .archive-credit { margin-top: calc(18px + 2cm); }
+    .about-sources .card { background: var(--paper-2); }
 
     .archive-credit { margin: 18px 0 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
     .archive-credit a { color: var(--accent); }
@@ -127,19 +131,19 @@
     .about-lead p { max-width: 720px; margin: 0; font-size: 15px; line-height: 1.75; }
     .about-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
     @media (max-width: 1100px) {
-      .about-tabs { grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); column-gap: clamp(18px, 3vw, 40px); padding: 1.5cm 24px 24px; }
+      .about-tabs { grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); column-gap: clamp(18px, 3vw, 40px); padding: 1.5cm calc(24px + 1cm) 24px 24px; }
       .chapter-nav button { padding: 13px 15px; font-size: 14px; letter-spacing: 0.04em; white-space: normal; }
     }
     @media (max-width: 760px) {
       .site-header,
       .section,
       .site-footer { padding-left: 14px; padding-right: 14px; }
-      .about-tabs { margin: 12px; padding: 1.5cm 20px 20px; }
+      .about-tabs { margin: 12px; padding: 1.5cm calc(20px + 1cm) 20px 20px; }
       .about-lead h1 { font-size: 34px; }
       .about-sources { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
-      .about-tabs { grid-template-columns: 1fr; row-gap: 20px; padding: 1.5cm 16px 16px; }
+      .about-tabs { grid-template-columns: 1fr; row-gap: 20px; padding: 1.5cm calc(16px + 1cm) 16px 16px; }
       .chapter-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
       .chapter-nav button { flex: 1 1 auto; width: auto; padding: 9px 11px; font-size: 12px; border-radius: 6px; }
       .about-lead h1 { font-size: 28px; }
@@ -152,7 +156,7 @@
   <header class="site-header">
     <a class="logo" href="index.html" aria-label="На главную">
       <span class="logo-mark" aria-hidden="true">Н</span>
-      <span class="logo-text"><strong>ГИС-атлас</strong><span>Великого Новгорода</span></span>
+      <span class="logo-text"><strong>ГИС-Атлас</strong><span>Великого Новгорода</span></span>
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="map.html">Карта</a>
@@ -165,7 +169,7 @@
     <div class="about-tabs">
     <nav class="chapter-nav" role="tablist" aria-label="Разделы страницы">
       <button type="button" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="true" class="active" data-tab="about">Прототип проекта</button>
-      <button type="button" role="tab" id="tab-capabilities" aria-controls="panel-capabilities" aria-selected="false" data-tab="capabilities">Возможности ГИС-атласа</button>
+      <button type="button" role="tab" id="tab-capabilities" aria-controls="panel-capabilities" aria-selected="false" data-tab="capabilities">Возможности ГИС-Атласа</button>
       <button type="button" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="false" data-tab="sources">Источники</button>
       <button type="button" role="tab" id="tab-maps" aria-controls="panel-maps" aria-selected="false" data-tab="maps">Карты</button>
     </nav>
@@ -173,9 +177,9 @@
     <section class="about-lead tab-panel is-active" id="panel-about" role="tabpanel" aria-labelledby="tab-about" data-tab-panel="about">
       <div class="section-head">
         <span class="kicker">Прототип проекта</span>
-        <h1>Исторический ГИС-атлас<br>Новгородской губернии и области<br><span class="nowrap">XVIII-XXI веков</span></h1>
+        <h1>Исторический ГИС-Атлас<br>Новгородской губернии и области<br><span class="nowrap">XVIII-XXI веков</span></h1>
         <p>
-     Исторический ГИС-атлас позволяет собрать в одном месте старые карты с административно-территориальным делением Новгородской губернии и области, проследить изменения границ и получить сведения об относящихся населённых пунктах. Сайт позволяет посмотреть карту за нужный год, найти искомый уезд или деревню и установить к какой области или району они относились в разные периоды исторического времени относительно современного административно-территориального деления Новгорода XVIII-XXI веков.
+     Исторический ГИС-Атлас позволяет собрать в одном месте старые карты с административно-территориальным делением Новгородской губернии и области, проследить изменения границ и получить сведения об относящихся населённых пунктах. Сайт позволяет посмотреть карту за нужный год, найти искомый уезд или деревню и установить к какой области или району они относились в разные периоды исторического времени относительно современного административно-территориального деления Новгорода XVIII-XXI веков.
         </p>
       </div>
 
@@ -185,7 +189,7 @@
     <section class="section tab-panel" id="panel-capabilities" role="tabpanel" aria-labelledby="tab-capabilities" data-tab-panel="capabilities" hidden>
       <div class="section-head">
         <span class="kicker">Что уже работает</span>
-        <h2>Возможности ГИС-атласа</h2>
+        <h2>Возможности ГИС-Атласа</h2>
         <p>В основу проекта положены 7 исторических карт Новгородской области и губернии, отображащих изменения в административно-территориальных границах за период XVIII-XXI веков.</p>
       </div>
       <div class="feature-grid">
@@ -234,6 +238,7 @@
           <p>Редактор доступен без входа. Ссылка «Редактировать карту» находится в шапке на всех страницах сайта.</p>
         </article>
       </div>
+      <p class="archive-credit source-credit"><a href="https://gano53.ru/spravochnik-po-administrativno-territorial-nomu-deleniyu-novgorodskoy-gubernii-i-oblasti-1727-1995-gg.html" target="_blank" rel="noopener noreferrer">Справочник по административно-территориальному делению Новгородской губернии и области 1727 - 1995 гг.</a></p>
     </section>
 
     <section class="section tab-panel" id="panel-maps" role="tabpanel" aria-labelledby="tab-maps" data-tab-panel="maps" hidden>
@@ -300,7 +305,7 @@
       <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
       <a href="about.html">О проекте</a>
     </nav>
-    <span>© ГИС-атлас Великого Новгорода</span>
+    <span>© ГИС-Атлас Великого Новгорода</span>
   </footer>
 
   <script src="js/admin-nav.js?v=4"></script>
