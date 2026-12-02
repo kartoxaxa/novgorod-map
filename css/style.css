@@ -647,8 +647,16 @@ button { font: inherit; cursor: pointer; }
   .section { padding: 48px 20px; }
   .feature-grid { grid-template-columns: 1fr; }
   .site-footer { flex-direction: column; align-items: flex-start; padding: 22px 20px; }
-  .map-layout { grid-template-columns: 1fr; grid-template-rows: minmax(210px, 35vh) minmax(0, 1fr); }
-  .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+  .map-layout { grid-template-columns: 1fr; grid-template-rows: clamp(150px, 30vh, 240px) minmax(0, 1fr); }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; gap: 8px; }
+  .request-card { padding: 10px 12px; border-radius: 12px; }
+  .request-card h2 { display: none; }
+  #requestForm { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 6px 8px; align-items: end; }
+  #requestForm .field { margin-bottom: 0; }
+  #requestForm .field > span:first-child { margin-bottom: 2px; font-size: 9px; }
+  #requestForm .field input { padding: 7px 9px; font-size: 13px; }
+  #requestForm .btn { grid-column: 1 / -1; padding: 8px 12px; margin-top: 2px; }
+  .hint { display: none; }
   .settings-panel { left: 10px; top: 96px; width: min(268px, calc(100% - 20px)); }
   .legend-card { bottom: 142px; top: auto; right: 12px; width: calc(100% - 24px); max-height: 28vh; }
   .legend-card .legend-foot { display: none; }
