@@ -80,6 +80,25 @@
     .about-sources .card { background: var(--paper-2); }
     .archive-credit.source-credit { margin-top: 1.5cm; font-size: 15px; line-height: 1.75; }
 
+    /* Вкладка «О проекте»: команда */
+    .section-head h2.team-title { font-weight: 700; }
+    .team-heading { margin: 26px 0 10px; font-size: 22px; font-weight: 700; }
+    .team-subhead {
+      margin: 22px 0 8px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      font-style: italic;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .team-member { margin: 0 0 10px; font-size: 14px; line-height: 1.65; }
+    .team-list { margin: 0 0 18px; padding-left: 22px; font-size: 14px; line-height: 1.65; }
+    .team-list li { margin-bottom: 8px; }
+    .team-link { margin: 10px 0 0; font-size: 14px; line-height: 1.6; }
+    .team-link a { color: var(--accent); text-decoration: underline; }
+    .team-link a:hover { color: var(--accent-dark); }
+
     .archive-credit { margin: 18px 0 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
     .archive-credit a { color: var(--accent); }
     .archive-credit a:hover { color: var(--accent-dark); }
@@ -174,6 +193,7 @@
       <button type="button" role="tab" id="tab-capabilities" aria-controls="panel-capabilities" aria-selected="false" data-tab="capabilities">Возможности ГИС-Атласа</button>
       <button type="button" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="false" data-tab="sources">Источники</button>
       <button type="button" role="tab" id="tab-maps" aria-controls="panel-maps" aria-selected="false" data-tab="maps">Карты</button>
+      <button type="button" role="tab" id="tab-team" aria-controls="panel-team" aria-selected="false" data-tab="team">О проекте</button>
     </nav>
 
     <section class="about-lead tab-panel is-active" id="panel-about" role="tabpanel" aria-labelledby="tab-about" data-tab-panel="about">
@@ -287,6 +307,27 @@
         </figure>
       </div>
       <p class="about-note" id="scansEmpty">Сканы пока не добавлены.</p>
+    </section>
+
+    <section class="section tab-panel" id="panel-team" role="tabpanel" aria-labelledby="tab-team" data-tab-panel="team" hidden>
+      <div class="section-head">
+        <span class="kicker">Зимний университет-2026</span>
+        <h2 class="team-title">О проекте</h2>
+        <p>ГИС-Атлас создан в рамках международного проекта «Зимний университет-2026» в Великом Новгороде на площадке Новгородского государственного университета имени Ярослава Мудрого (НовГУ) совместно с Государственным архивом Новгородской области (ГАНО).</p>
+        <p>Представитель заказчика проекта: Зорин Борис Кириллович — заместитель директора ГАНО</p>
+      </div>
+      <h3 class="team-heading">Наставники и команда проекта</h3>
+      <p class="team-subhead">Наставники</p>
+      <p class="team-member">Проектный наставник: <em>Николай Вячеславович Салоников</em> — Новгородский государственный университет им. Ярослава Мудрого, к.и.н., доцент</p>
+      <p class="team-member">Инженерный наставник: <em>Дмитрий Владимирович Семенов</em> — Заведующий лабораторией ГИС КГиТДЗ ПТИ НовГУ</p>
+      <p class="team-subhead">Команда проекта</p>
+      <ol class="team-list">
+        <li><em>Анастасия Витальевна Ритус</em>, студентка IV курса БарГУ (Беларусь)</li>
+        <li><em>Светлана Сергеевна Захарян</em>, студентка III курса РАУ (Армения)</li>
+        <li><em>Роман Алексеевич Клименков</em>, студент IV курса БГУ (Беларусь)</li>
+      </ol>
+      <p class="team-link"><a href="https://www.novsu.ru/university/press/events/331313/" target="_blank" rel="noopener noreferrer">Открытие «Зимнего университета» в НовГУ</a></p>
+      <p class="team-link"><a href="https://winter-novsu.ru/" target="_blank" rel="noopener noreferrer">Зимний университет НовГУ</a></p>
     </section>
     </div>
 
