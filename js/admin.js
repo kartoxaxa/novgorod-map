@@ -314,18 +314,79 @@
     return item;
   }
 
+  function getSharedMaps() {
+    try {
+      const list = window.NOVGOROD_SHARED_MAPS;
+      if (!Array.isArray(list)) return [];
+      return list.map((item, index) => ({
+        source: item,
+        sharedIndex: index,
+        name: item && item.name ? item.name : ('Карта ' + (index + 1)),
+        yearFrom: item && item.yearFrom,
+        yearTo: item && item.yearTo,
+        data: item && item.data
+      })).filter((item) => item.data && Array.isArray(item.data.districts));
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function openSharedMap(item) {
+    if (dirty && !window.confirm('Открыть другую карту? Несохранённые правки будут потеряны.')) return;
+    dirty = false;
+    let saved = getSavedMaps().find((entry) => entry && entry.name === item.name);
+    if (!saved) {
+      saved = upsertSavedMap(item.name, item.data, { id: 'shared_' + item.sharedIndex });
+    }
+    openSavedMap(saved);
+  }
+
   function renderMapsList() {
     if (!els.mapsList) return;
     els.mapsList.textContent = '';
-    const list = getSavedMaps();
-    if (!list.length) {
+    const localMaps = getSavedMaps();
+    const sharedMaps = getSharedMaps().filter((item) =>
+      !localMaps.some((saved) => saved && saved.name === item.name)
+    );
+    if (!localMaps.length && !sharedMaps.length) {
       const empty = document.createElement('p');
       empty.className = 'saved-map-empty';
       empty.textContent = 'Сохранённых карт пока нет. Нажмите «Создать новую карту», задайте года и загрузите данные.';
       els.mapsList.appendChild(empty);
       return;
     }
-    list.slice().reverse().forEach((item) => {
+
+    sharedMaps.slice().reverse().forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'saved-map-item';
+      const info = document.createElement('div');
+      info.className = 'saved-map-info';
+      const title = document.createElement('strong');
+      title.textContent = item.name;
+      const meta = document.createElement('span');
+      const data = item.data || {};
+      const from = Number(item.yearFrom || data.yearFrom || data.year) || '';
+      const to = Number(item.yearTo || data.yearTo || from) || '';
+      const districts = data.districts ? data.districts.length : 0;
+      const boundary = data.boundary ? data.boundary.length : 0;
+      meta.textContent = from + '–' + to + ' · ' + districts + ' уездов · ' + boundary + ' линий · из data/shared-maps.js';
+      info.appendChild(title);
+      info.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'admin-actions saved-map-actions';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = 'Открыть для правки';
+      open.addEventListener('click', () => openSharedMap(item));
+      actions.appendChild(open);
+
+      row.appendChild(info);
+      row.appendChild(actions);
+      els.mapsList.appendChild(row);
+    });
+
+    localMaps.slice().reverse().forEach((item) => {
       const row = document.createElement('div');
       row.className = 'saved-map-item';
       const info = document.createElement('div');

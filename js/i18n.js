@@ -333,6 +333,8 @@
     "Полавский район": "Polavsky District",
     "Солецкий муниципальный округ": "Soletsky District",
     "Парфинский район": "Parfinsky District",
+    "Холмский район": "Kholmsky District",
+    "Мошенской район": "Moshenskoy District",
     "Боровичи": "Borovichi",
 
     "Борис Кириллович Зорин": "Boris Kirillovich Zorin",
@@ -452,7 +454,13 @@
     ["уезд", "district"],
     ["граница", "border"],
     ["подпись", "label"],
-    ["правка", "edit"]
+    ["правка", "edit"],
+    ["из data/shared-maps.js", "from data/shared-maps.js"],
+    ["из файла", "from file"],
+    ["открыта в редакторе", "open in editor"],
+    ["на сайте", "on the site"],
+    ["уездов", "districts"],
+    ["районов", "districts"]
   ].sort((a, b) => b[0].length - a[0].length);
 
   const originalText = new WeakMap();

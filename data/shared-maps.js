@@ -146373,7 +146373,7 @@ window.NOVGOROD_SHARED_MAPS = [
     "name": "Карта 2009-2026",
     "yearFrom": 2009,
     "yearTo": 2026,
-    "updated": "2026-12-02T09:34:57.268Z",
+    "updated": "2026-12-03T15:14:07.708Z",
     "data": {
       "year": 2009,
       "yearFrom": 2009,
@@ -146382,8 +146382,8 @@ window.NOVGOROD_SHARED_MAPS = [
       "boundary": [],
       "districts": [
         {
-          "name": "Район 1",
-          "shortName": "Район 1",
+          "name": "Холмский район",
+          "shortName": "Холмский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -147574,8 +147574,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 10",
-          "shortName": "Район 10",
+          "name": "Любытинский район",
+          "shortName": "Любытинский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -150046,8 +150046,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 11",
-          "shortName": "Район 11",
+          "name": "Хвойнинский район",
+          "shortName": "Хвойнинский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -152822,8 +152822,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 12",
-          "shortName": "Район 12",
+          "name": "Пестовский район",
+          "shortName": "Пестовский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -155102,8 +155102,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 13",
-          "shortName": "Район 13",
+          "name": "Мошенской район",
+          "shortName": "Мошенской район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -157086,8 +157086,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 14",
-          "shortName": "Район 14",
+          "name": "Боровичский район",
+          "shortName": "Боровичский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -159382,8 +159382,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 2",
-          "shortName": "Район 2",
+          "name": "Поддорский район",
+          "shortName": "Поддорский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -160974,8 +160974,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 3",
-          "shortName": "Район 3",
+          "name": "Волотовский район",
+          "shortName": "Волотовский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -162006,8 +162006,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 4",
-          "shortName": "Район 4",
+          "name": "Солецкий район",
+          "shortName": "Солецкий район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -163430,8 +163430,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 5",
-          "shortName": "Район 5",
+          "name": "Шимский район",
+          "shortName": "Шимский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -165206,8 +165206,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 6",
-          "shortName": "Район 6",
+          "name": "Батецкий район",
+          "shortName": "Батецкий район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -167006,8 +167006,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 7",
-          "shortName": "Район 7",
+          "name": "Новгородский район",
+          "shortName": "Новгородский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -169030,8 +169030,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 8",
-          "shortName": "Район 8",
+          "name": "Чудовский район",
+          "shortName": "Чудовский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -171638,8 +171638,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 9",
-          "shortName": "Район 9",
+          "name": "Маловишерский район",
+          "shortName": "Маловишерский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -173254,8 +173254,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 15",
-          "shortName": "Район 15",
+          "name": "Марёвский район",
+          "shortName": "Марёвский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -174294,8 +174294,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 16",
-          "shortName": "Район 16",
+          "name": "Парфинский район",
+          "shortName": "Парфинский район",
           "modernArea": "Парфинский район",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -174974,8 +174974,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 17",
-          "shortName": "Район 17",
+          "name": "Старорусский район",
+          "shortName": "Старорусский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -176766,8 +176766,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 18",
-          "shortName": "Район 18",
+          "name": "Окуловский район",
+          "shortName": "Окуловский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -178294,8 +178294,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 19",
-          "shortName": "Район 19",
+          "name": "Валдайский район",
+          "shortName": "Валдайский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -179822,8 +179822,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 20",
-          "shortName": "Район 20",
+          "name": "Крестецкий район",
+          "shortName": "Крестецкий район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
@@ -181126,8 +181126,8 @@ window.NOVGOROD_SHARED_MAPS = [
           "lines": []
         },
         {
-          "name": "Район 21",
-          "shortName": "Район 21",
+          "name": "Демянский район",
+          "shortName": "Демянский район",
           "modernArea": "",
           "yearFrom": 1789,
           "yearTo": 1919,
