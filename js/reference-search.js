@@ -80,8 +80,8 @@
 
   function buildSummary(name, data) {
     const result = findAll(data, name);
-    const rows = result.rows.slice(0, 10);
-    const paragraphs = result.paragraphs.slice(0, 6);
+    const rows = result.rows.slice(0, 3);
+    const paragraphs = result.paragraphs.slice(0, 2);
     const pages = new Set();
     const parts = [];
 
@@ -103,7 +103,8 @@
       const page = pageOf(row);
       if (page) pages.add(page);
       const tail = cells.length > 1 ? cells.slice(1).join(' · ') : '';
-      parts.push('• ' + cells[0] + (tail ? ' — ' + tail : '') + (page ? ' (стр. ' + page + ')' : ''));
+      const line = cells[0] + (tail ? ' — ' + tail : '') + (page ? ' (стр. ' + page + ')' : '');
+      parts.push('• ' + (line.length > 260 ? line.slice(0, 260).trim() + '…' : line));
     });
 
     paragraphs.forEach((paragraph) => {
@@ -111,12 +112,9 @@
       if (page) pages.add(page);
       const text = String(paragraph.text || '').replace(/\s+/g, ' ').trim();
       if (!text) return;
-      const short = text.length > 700 ? text.slice(0, 700).trim() + '…' : text;
+      const short = text.length > 260 ? text.slice(0, 260).trim() + '…' : text;
       parts.push('• ' + short + (page ? ' (стр. ' + page + ')' : ''));
     });
-
-    if (rows.length === 10) parts.push('Показаны первые 10 строк таблицы.');
-    if (paragraphs.length === 6) parts.push('Показаны первые 6 фрагментов текста.');
 
     return {
       summary: parts.join('\n'),

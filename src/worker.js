@@ -1,5 +1,7 @@
 import { handleRag } from '../functions/api/rag.js';
 
+const SITE = 'https://kartoxaxa.github.io/novgorod-map';
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -8,6 +10,7 @@ export default {
       return handleRag(request, env);
     }
 
-    return Response.redirect('https://kartoxaxa.github.io/novgorod-map/', 302);
+    const target = new URL(url.pathname + url.search, SITE);
+    return Response.redirect(target.toString(), 302);
   }
 };

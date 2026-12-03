@@ -1,4 +1,4 @@
-const DATA_URL = 'https://kartoxaxa.github.io/novgorod-map/data/ate.json';
+const DATA_URL = '/data/ate.json';
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_CHARS = 20000;
 const MAX_FRAGMENT = 1500;
@@ -6,20 +6,15 @@ const MAX_FRAGMENT = 1500;
 let dataPromise = null;
 
 const SYSTEM = (
-  'Ты помощник по истории административно-территориального деления Новгородской области. ' +
-  'Тебе даны фрагменты справочника, каждый с пометкой [стр. N; раздел]. ' +
-  'Используй только эти фрагменты и ничего не добавляй от себя. ' +
-  'Задача: составить хронологическую историю преобразований указанного населённого пункта: ' +
-  'образование, переименования, передачи между сельсоветами и районами, объединения, ' +
-  'упразднение, снятие с учёта. ' +
-  'К каждому факту указывай дату и номер документа, если они есть, и страницу в формате (стр. N). ' +
-  'Строки таблиц даны через « | »: обычно наименование пункта, сельсовет, район, ' +
-  'распорядительный документ с датой и номером. ' +
-  'Если во фрагментах речь о нескольких разных пунктах с одним названием, не смешивай их: ' +
-  'разделяй по сельсовету и району. Если по фрагменту нельзя понять, о каком пункте речь, ' +
-  'так и пометь. Если упоминание относится не к самому пункту, а, например, к сельсовету ' +
-  'с похожим названием, скажи об этом. Если данных мало, так и скажи. ' +
-  'Пиши по-русски, кратко, списком по годам.'
+  'Ты редактор краткой исторической справки. ' +
+  'По фрагментам справочника дай только точные факты об указанном населённом пункте. ' +
+  'Формат: 1–4 пункта, каждый с новой строки и с года или даты. ' +
+  'В каждом пункте: что произошло, документ с датой и номером, страница в формате (стр. N). ' +
+  'Без вступления, без выводов, без общих слов и без пересказа всего справочника. ' +
+  'Не добавляй ничего, чего нет во фрагментах. ' +
+  'Если фрагменты относятся к разным пунктам с одинаковым названием, укажи в скобках сельсовет или район. ' +
+  'Если фактов мало, дай 1–2 пункта. Если точных сведений нет, напиши: «Точных сведений не найдено». ' +
+  'Пиши по-русски, максимально коротко.'
 );
 
 function normalize(value) {
@@ -125,9 +120,13 @@ function pack(name, data) {
   };
 }
 
-async function loadData() {
+async function loadData(request, env) {
   if (!dataPromise) {
-    dataPromise = fetch(DATA_URL, { cf: { cacheTtl: 300 } })
+    const dataUrl = new URL(DATA_URL, request.url);
+    const responsePromise = env && env.ASSETS
+      ? env.ASSETS.fetch(dataUrl)
+      : fetch(dataUrl, { cf: { cacheTtl: 300 } });
+    dataPromise = responsePromise
       .then((response) => {
         if (!response.ok) throw new Error('Не удалось загрузить справочник');
         return response.json();
@@ -158,7 +157,7 @@ export async function handleRag(request, env) {
   if (!env || !env.AI) return json(503, { error: 'Не подключён Workers AI binding AI' });
 
   try {
-    const data = await loadData();
+    const data = await loadData(request, env);
     const packed = pack(name, data);
     if (!packed.found) {
       return json(200, {
@@ -172,14 +171,14 @@ export async function handleRag(request, env) {
     if (packed.loose) {
       notes.push('Точных упоминаний названия нет, найдены только однокоренные слова. Не выдавай их за историю самого пункта.');
     }
-    const prompt = `Населённый пункт: ${name}\n${notes.join('\n')}\n\nФрагменты:\n${packed.context}\n\nСоставь историю преобразований.`;
+    const prompt = `Населённый пункт: ${name}\n${notes.join('\n')}\n\nФрагменты:\n${packed.context}\n\nДай короткую справку: 1–4 пункта, только факты.`;
     const answer = await env.AI.run(MODEL, {
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: prompt }
       ],
-      max_tokens: 1500,
-      temperature: 0.2
+      max_tokens: 500,
+      temperature: 0.1
     });
 
     return json(200, {
