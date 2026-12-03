@@ -31,12 +31,13 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def handle_rag(self, parsed):
         name = (parse_qs(parsed.query).get('name') or [''])[0].strip()
         hint = (parse_qs(parsed.query).get('hint') or [''])[0].strip() or None
+        lang = (parse_qs(parsed.query).get('lang') or ['ru'])[0].strip().lower()
         if not name:
             self.send_json(400, {'error': 'Не указано название населённого пункта'})
             return
         try:
             from rag.summarizer import summarize
-            result = summarize(name, hint)
+            result = summarize(name, hint, lang)
             if not result or result.get('summary') is None:
                 self.send_json(200, {
                     'summary': None,

@@ -5,7 +5,7 @@ const MAX_FRAGMENT = 1500;
 
 let dataPromise = null;
 
-const SYSTEM = (
+const SYSTEM_RU = (
   'Ты редактор краткой исторической справки. ' +
   'По фрагментам справочника дай только точные факты об указанном населённом пункте. ' +
   'Формат: 1–4 пункта, каждый с новой строки и с года или даты. ' +
@@ -16,6 +16,86 @@ const SYSTEM = (
   'Если фактов мало, дай 1–2 пункта. Если точных сведений нет, напиши: «Точных сведений не найдено». ' +
   'Пиши по-русски, максимально коротко.'
 );
+
+const SYSTEM_EN = (
+  'You are an editor of a concise historical reference. ' +
+  'Using only the reference fragments, give exact facts about the requested settlement. ' +
+  'Format: 1–4 bullet points, one per line, each starting with a year or date. ' +
+  'Each point must state what happened, the document with its date and number, and the page as (p. N). ' +
+  'No introduction, no conclusions, no general wording, and no retelling of the whole reference book. ' +
+  'Do not add anything that is not in the fragments. ' +
+  'If the fragments concern different places with the same name, put the selsoviet or district in brackets. ' +
+  'If facts are few, give 1–2 points. If no exact information is found, write: “No exact information found.” ' +
+  'Write in English, as briefly as possible.'
+);
+
+const LAT_TO_CYR = [
+  ['shch', 'щ'], ['sch', 'щ'], ['zh', 'ж'], ['kh', 'х'], ['ts', 'ц'],
+  ['ch', 'ч'], ['sh', 'ш'], ['yu', 'ю'], ['ya', 'я'], ['yo', 'ё'],
+  ['ye', 'е'], ['iy', 'ий'], ['ay', 'ай'], ['ey', 'ей'], ['oy', 'ой'],
+  ['uy', 'уй'], ['a', 'а'], ['b', 'б'], ['c', 'к'], ['d', 'д'], ['e', 'е'],
+  ['f', 'ф'], ['g', 'г'], ['h', 'х'], ['i', 'и'], ['j', 'й'], ['k', 'к'],
+  ['l', 'л'], ['m', 'м'], ['n', 'н'], ['o', 'о'], ['p', 'п'], ['q', 'к'],
+  ['r', 'р'], ['s', 'с'], ['t', 'т'], ['u', 'у'], ['v', 'в'], ['w', 'в'],
+  ['x', 'кс'], ['y', 'й'], ['z', 'з']
+];
+
+function transliterateToCyrillic(value) {
+  const source = String(value || '').toLowerCase();
+  let result = '';
+  let index = 0;
+  while (index < source.length) {
+    const pair = LAT_TO_CYR.find((entry) => source.startsWith(entry[0], index));
+    if (pair) {
+      result += pair[1];
+      index += pair[0].length;
+    } else {
+      result += source[index];
+      index += 1;
+    }
+  }
+  return result;
+}
+
+function editDistance(a, b) {
+  const left = String(a || '');
+  const right = String(b || '');
+  if (!left.length) return right.length;
+  if (!right.length) return left.length;
+  const previous = [];
+  for (let j = 0; j <= right.length; j += 1) previous[j] = j;
+  for (let i = 1; i <= left.length; i += 1) {
+    let diagonal = previous[0];
+    previous[0] = i;
+    for (let j = 1; j <= right.length; j += 1) {
+      const above = previous[j];
+      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
+      previous[j] = Math.min(previous[j] + 1, previous[j - 1] + 1, diagonal + cost);
+      diagonal = above;
+    }
+  }
+  return previous[right.length];
+}
+
+function nameMatchScore(candidate, query) {
+  const source = normalize(candidate);
+  const target = normalize(query);
+  if (!source || !target) return null;
+  if (source.includes(target)) return 0;
+  if (!/[a-z]/.test(target)) return null;
+  const cyrillic = transliterateToCyrillic(target);
+  if (cyrillic && source.includes(cyrillic)) return 0;
+  const sourceName = source.split(/[,\s]+/).filter(Boolean)[0] || source;
+  const targetName = cyrillic.split(/\s+/).filter(Boolean)[0] || cyrillic;
+  if (sourceName.length < 3 || targetName.length < 3 ||
+      Math.abs(sourceName.length - targetName.length) > 2) return null;
+  const distance = editDistance(sourceName, targetName);
+  return distance <= 2 ? distance : null;
+}
+
+function nameMatches(candidate, query) {
+  return nameMatchScore(candidate, query) !== null;
+}
 
 function normalize(value) {
   return String(value == null ? '' : value)
@@ -51,11 +131,19 @@ function find(data, name) {
   let exact = true;
 
   if (!query) return { rows, paragraphs, exact };
+  const cyrillicQuery = /[a-z]/.test(query) ? transliterateToCyrillic(query) : '';
+  const scoredRows = [];
   (data.tables || []).forEach((row) => {
-    if (normalize((row.cells || [])[0] || '').includes(query)) rows.push(row);
+    const score = nameMatchScore((row.cells || [])[0] || '', name);
+    if (score !== null) scoredRows.push({ row: row, score: score });
   });
+  if (scoredRows.length) {
+    const best = Math.min.apply(null, scoredRows.map((item) => item.score));
+    scoredRows.filter((item) => item.score === best).forEach((item) => rows.push(item.row));
+  }
   (data.paragraphs || []).forEach((paragraph) => {
-    if (normalize(paragraph.text || '').includes(query)) paragraphs.push(paragraph);
+    const text = normalize(paragraph.text || '');
+    if (text.includes(query) || (cyrillicQuery && text.includes(cyrillicQuery))) paragraphs.push(paragraph);
   });
 
   if (!rows.length && !paragraphs.length && stems.length) {
@@ -153,8 +241,9 @@ function json(status, payload) {
 export async function handleRag(request, env) {
   const url = new URL(request.url);
   const name = (url.searchParams.get('name') || '').trim();
-  if (!name) return json(400, { error: 'Не указано название населённого пункта' });
-  if (!env || !env.AI) return json(503, { error: 'Не подключён Workers AI binding AI' });
+  const lang = (url.searchParams.get('lang') || 'ru').toLowerCase() === 'en' ? 'en' : 'ru';
+  if (!name) return json(400, { error: lang === 'en' ? 'Settlement name is required' : 'Не указано название населённого пункта' });
+  if (!env || !env.AI) return json(503, { error: lang === 'en' ? 'Workers AI binding AI is not configured' : 'Не подключён Workers AI binding AI' });
 
   try {
     const data = await loadData(request, env);
@@ -163,18 +252,22 @@ export async function handleRag(request, env) {
       return json(200, {
         summary: null,
         pages: [],
-        message: 'В справочнике точных упоминаний не найдено'
+        message: lang === 'en' ? 'No exact mentions found in the reference book' : 'В справочнике точных упоминаний не найдено'
       });
     }
 
     const notes = [];
     if (packed.loose) {
-      notes.push('Точных упоминаний названия нет, найдены только однокоренные слова. Не выдавай их за историю самого пункта.');
+      notes.push(lang === 'en'
+        ? 'There are no exact mentions of the name; only words with the same root were found. Do not present them as the history of the settlement itself.'
+        : 'Точных упоминаний названия нет, найдены только однокоренные слова. Не выдавай их за историю самого пункта.');
     }
-    const prompt = `Населённый пункт: ${name}\n${notes.join('\n')}\n\nФрагменты:\n${packed.context}\n\nДай короткую справку: 1–4 пункта, только факты.`;
+    const prompt = lang === 'en'
+      ? `Settlement: ${name}\n${notes.join('\n')}\n\nFragments:\n${packed.context}\n\nGive a short reference: 1–4 points, facts only, in English.`
+      : `Населённый пункт: ${name}\n${notes.join('\n')}\n\nФрагменты:\n${packed.context}\n\nДай короткую справку: 1–4 пункта, только факты.`;
     const answer = await env.AI.run(MODEL, {
       messages: [
-        { role: 'system', content: SYSTEM },
+        { role: 'system', content: lang === 'en' ? SYSTEM_EN : SYSTEM_RU },
         { role: 'user', content: prompt }
       ],
       max_tokens: 500,
@@ -185,7 +278,8 @@ export async function handleRag(request, env) {
       summary: answer.response || answer.result?.response || '',
       pages: packed.pages,
       used: packed.used,
-      total: packed.total
+      total: packed.total,
+      lang: lang
     });
   } catch (error) {
     return json(503, { error: String(error && error.message ? error.message : error) });

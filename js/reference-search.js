@@ -22,6 +22,88 @@
     return result.length >= 4 ? result : word;
   }
 
+  const LAT_TO_CYR = [
+    ['shch', 'щ'], ['sch', 'щ'], ['zh', 'ж'], ['kh', 'х'], ['ts', 'ц'],
+    ['ch', 'ч'], ['sh', 'ш'], ['yu', 'ю'], ['ya', 'я'], ['yo', 'ё'],
+    ['ye', 'е'], ['iy', 'ий'], ['ay', 'ай'], ['ey', 'ей'], ['oy', 'ой'],
+    ['uy', 'уй'], ['a', 'а'], ['b', 'б'], ['c', 'к'], ['d', 'д'], ['e', 'е'],
+    ['f', 'ф'], ['g', 'г'], ['h', 'х'], ['i', 'и'], ['j', 'й'], ['k', 'к'],
+    ['l', 'л'], ['m', 'м'], ['n', 'н'], ['o', 'о'], ['p', 'п'], ['q', 'к'],
+    ['r', 'р'], ['s', 'с'], ['t', 'т'], ['u', 'у'], ['v', 'в'], ['w', 'в'],
+    ['x', 'кс'], ['y', 'й'], ['z', 'з']
+  ];
+
+  function transliterateToCyrillic(value) {
+    const source = String(value || '').toLowerCase();
+    let result = '';
+    let index = 0;
+    while (index < source.length) {
+      const pair = LAT_TO_CYR.find((entry) => source.startsWith(entry[0], index));
+      if (pair) {
+        result += pair[1];
+        index += pair[0].length;
+      } else {
+        result += source[index];
+        index += 1;
+      }
+    }
+    return result;
+  }
+
+  function editDistance(a, b) {
+    const left = String(a || '');
+    const right = String(b || '');
+    if (!left.length) return right.length;
+    if (!right.length) return left.length;
+    const previous = [];
+    for (let j = 0; j <= right.length; j += 1) previous[j] = j;
+    for (let i = 1; i <= left.length; i += 1) {
+      let diagonal = previous[0];
+      previous[0] = i;
+      for (let j = 1; j <= right.length; j += 1) {
+        const above = previous[j];
+        const cost = left[i - 1] === right[j - 1] ? 0 : 1;
+        previous[j] = Math.min(previous[j] + 1, previous[j - 1] + 1, diagonal + cost);
+        diagonal = above;
+      }
+    }
+    return previous[right.length];
+  }
+
+  function nameMatchScore(candidate, query) {
+    const source = normalize(candidate);
+    const target = normalize(query);
+    if (!source || !target) return null;
+    if (source.includes(target)) return 0;
+    if (!/[a-z]/.test(target)) return null;
+    const cyrillic = transliterateToCyrillic(target);
+    if (cyrillic && source.includes(cyrillic)) return 0;
+    const sourceName = source.split(/[,\s]+/).filter(Boolean)[0] || source;
+    const targetName = cyrillic.split(/\s+/).filter(Boolean)[0] || cyrillic;
+    if (sourceName.length < 3 || targetName.length < 3 ||
+        Math.abs(sourceName.length - targetName.length) > 2) return null;
+    const distance = editDistance(sourceName, targetName);
+    return distance <= 2 ? distance : null;
+  }
+
+  function nameMatches(candidate, query) {
+    return nameMatchScore(candidate, query) !== null;
+  }
+
+  function englishSnippet(value) {
+    return String(value || '')
+      .replace(/Снята с регистрации/gi, 'Removed from registration')
+      .replace(/Снята с учёта/gi, 'Decommissioned')
+      .replace(/Снят с учёта/gi, 'Decommissioned')
+      .replace(/решением облисполкома/gi, 'by decision of the regional executive committee')
+      .replace(/решением/gi, 'by decision')
+      .replace(/облисполкома/gi, 'regional executive committee')
+      .replace(/сельсовет/gi, 'selsoviet')
+      .replace(/район/gi, 'district')
+      .replace(/стр\./gi, 'p.')
+      .replace(/№/g, 'No.');
+  }
+
   function load() {
     if (!dataPromise) {
       dataPromise = fetch(DATA_URL, { cache: 'no-cache' })
@@ -46,13 +128,19 @@
     const paragraphs = [];
     let exact = true;
 
+    const cyrillicQuery = /[a-z]/.test(query) ? transliterateToCyrillic(query) : '';
+    const scoredRows = [];
     (data.tables || []).forEach((row) => {
-      const first = normalize((row.cells || [])[0] || '');
-      if (first.includes(query)) rows.push(row);
+      const score = nameMatchScore((row.cells || [])[0] || '', name);
+      if (score !== null) scoredRows.push({ row: row, score: score });
     });
+    if (scoredRows.length) {
+      const best = Math.min.apply(null, scoredRows.map((item) => item.score));
+      scoredRows.filter((item) => item.score === best).forEach((item) => rows.push(item.row));
+    }
     (data.paragraphs || []).forEach((paragraph) => {
       const text = normalize(paragraph.text || '');
-      if (text.includes(query)) paragraphs.push(paragraph);
+      if (text.includes(query) || (cyrillicQuery && text.includes(cyrillicQuery))) paragraphs.push(paragraph);
     });
 
     if (!rows.length && !paragraphs.length && stems.length) {
@@ -78,7 +166,8 @@
     return /(\d{1,2}[.\s]\d{1,2}[.\s]\d{4})|(\d{4})/.test(text || '');
   }
 
-  function buildSummary(name, data) {
+  function buildSummary(name, data, lang) {
+    const isEn = lang === 'en';
     const result = findAll(data, name);
     const rows = result.rows.slice(0, 3);
     const paragraphs = result.paragraphs.slice(0, 2);
@@ -87,14 +176,18 @@
 
     if (!rows.length && !paragraphs.length) {
       return {
-        summary: 'В справочнике административно-территориального деления точных упоминаний «' + name + '» не найдено.',
+        summary: isEn
+          ? 'No exact mentions of “' + name + '” were found in the administrative-territorial reference.'
+          : 'В справочнике административно-территориального деления точных упоминаний «' + name + '» не найдено.',
         pages: [],
         found: false
       };
     }
 
     if (!result.exact) {
-      parts.push('Точного совпадения нет; ниже — совпадения по однокоренным словам.');
+      parts.push(isEn
+        ? 'No exact match; below are matches by the same root.'
+        : 'Точного совпадения нет; ниже — совпадения по однокоренным словам.');
     }
 
     rows.forEach((row) => {
@@ -103,17 +196,19 @@
       const page = pageOf(row);
       if (page) pages.add(page);
       const tail = cells.length > 1 ? cells.slice(1).join(' · ') : '';
-      const line = cells[0] + (tail ? ' — ' + tail : '') + (page ? ' (стр. ' + page + ')' : '');
+      let line = cells[0] + (tail ? ' — ' + tail : '') + (page ? (isEn ? ' (p. ' : ' (стр. ') + page + ')' : '');
+      if (isEn) line = englishSnippet(line);
       parts.push('• ' + (line.length > 260 ? line.slice(0, 260).trim() + '…' : line));
     });
 
     paragraphs.forEach((paragraph) => {
       const page = pageOf(paragraph);
       if (page) pages.add(page);
-      const text = String(paragraph.text || '').replace(/\s+/g, ' ').trim();
+      let text = String(paragraph.text || '').replace(/\s+/g, ' ').trim();
       if (!text) return;
+      if (isEn) text = englishSnippet(text);
       const short = text.length > 260 ? text.slice(0, 260).trim() + '…' : text;
-      parts.push('• ' + short + (page ? ' (стр. ' + page + ')' : ''));
+      parts.push('• ' + short + (page ? (isEn ? ' (p. ' : ' (стр. ') + page + ')' : ''));
     });
 
     return {
@@ -123,9 +218,9 @@
     };
   }
 
-  async function summarize(name) {
+  async function summarize(name, lang) {
     const data = await load();
-    return buildSummary(name, data);
+    return buildSummary(name, data, lang === 'en' ? 'en' : 'ru');
   }
 
   function cleanLostName(value) {
@@ -148,7 +243,16 @@
     const allRows = (data.tables || []).filter(isLostRow);
     const appendix4 = allRows.filter((row) => normalize(row.section || '').includes('приложение 4'));
     const pool = appendix4.length ? appendix4 : allRows;
-    let matches = pool.filter((row) => normalize((row.cells || [])[0] || '').includes(query));
+    const scored = [];
+    pool.forEach((row) => {
+      const score = nameMatchScore((row.cells || [])[0] || '', name);
+      if (score !== null) scored.push({ row: row, score: score });
+    });
+    let matches = [];
+    if (scored.length) {
+      const best = Math.min.apply(null, scored.map((item) => item.score));
+      matches = scored.filter((item) => item.score === best).map((item) => item.row);
+    }
     if (!matches.length) {
       const stems = words(name).map(stem).filter(Boolean);
       if (stems.length) {

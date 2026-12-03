@@ -19,7 +19,7 @@ MAX_CHARS = 20000
 MAX_FRAGMENT = 1500
 LEAD_CHARS = 300
 
-SYSTEM = (
+SYSTEM_RU = (
     "Ты редактор краткой исторической справки. "
     "По фрагментам справочника дай только точные факты об указанном населённом пункте. "
     "Формат: 1–4 пункта, каждый с новой строки и с года или даты. "
@@ -29,6 +29,18 @@ SYSTEM = (
     "Если фрагменты относятся к разным пунктам с одинаковым названием, укажи в скобках сельсовет или район. "
     "Если фактов мало, дай 1–2 пункта. Если точных сведений нет, напиши: «Точных сведений не найдено». "
     "Пиши по-русски, максимально коротко."
+)
+
+SYSTEM_EN = (
+    "You are an editor of a concise historical reference. "
+    "Using only the reference fragments, give exact facts about the requested settlement. "
+    "Format: 1–4 bullet points, one per line, each starting with a year or date. "
+    "Each point must state what happened, the document with its date and number, and the page as (p. N). "
+    "No introduction, no conclusions, no general wording, and no retelling of the whole reference book. "
+    "Do not add anything that is not in the fragments. "
+    "If the fragments concern different places with the same name, put the selsoviet or district in brackets. "
+    "If facts are few, give 1–2 points. If no exact information is found, write: “No exact information found.” "
+    "Write in English, as briefly as possible."
 )
 
 
@@ -93,7 +105,8 @@ def _client():
     )
 
 
-def summarize(name, hint=None):
+def summarize(name, hint=None, lang='ru'):
+    is_en = str(lang or 'ru').lower() == 'en'
     result = find(name)
     hits, rows = result[0], result[1]
     loose = len(result) > 2 and bool(result[2])
@@ -108,22 +121,32 @@ def summarize(name, hint=None):
     if hint:
         notes.append(
             f"Нужен пункт: {hint}. Фрагменты о других пунктах с таким же названием не учитывай."
+            if not is_en else
+            f"Required place: {hint}. Ignore fragments about other places with the same name."
         )
     if loose:
         notes.append(
             "Точных упоминаний названия нет, найдены только однокоренные слова "
             "(например, название сельсовета). Не выдавай их за историю самого пункта."
+            if not is_en else
+            "There are no exact mentions of the name; only words with the same root were found. "
+            "Do not present them as the history of the settlement itself."
         )
     if len(used) < len(fragments):
         notes.append(
             f"Найдено фрагментов: {len(fragments)}, передано: {len(used)}. "
             "Отметь, что картина может быть неполной."
+            if not is_en else
+            f"Fragments found: {len(fragments)}, passed to the model: {len(used)}. "
+            "Note that the picture may be incomplete."
         )
 
     user = (
-        f"Населённый пункт: {name}\n"
+        (f"Населённый пункт: {name}\n" if not is_en else f"Settlement: {name}\n")
         + "".join(n + "\n" for n in notes)
-        + f"\nФрагменты:\n{context}\n\nДай короткую справку: 1–4 пункта, только факты."
+        + (f"\nФрагменты:\n{context}\n\nДай короткую справку: 1–4 пункта, только факты."
+           if not is_en else
+           f"\nFragments:\n{context}\n\nGive a short reference: 1–4 points, facts only, in English.")
     )
 
     response = _client().chat.completions.create(
@@ -131,7 +154,7 @@ def summarize(name, hint=None):
         max_tokens=500,
         temperature=0.1,
         messages=[
-            {"role": "system", "content": SYSTEM},
+            {"role": "system", "content": SYSTEM_EN if is_en else SYSTEM_RU},
             {"role": "user", "content": user},
         ],
     )

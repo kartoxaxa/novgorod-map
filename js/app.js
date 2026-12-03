@@ -748,12 +748,13 @@
     const query = String(name || '').trim();
     if (!query) return;
     showLostNotice(query);
+    const lang = window.NovgorodI18n && window.NovgorodI18n.lang === 'en' ? 'en' : 'ru';
     setSummary(t('Ищу в справочнике административно-территориального деления…'), false);
 
     // Локальная выборка запускается сразу: если Cloudflare недоступен,
     // пользователь всё равно увидит краткую справку из ate.json.
     const localPromise = window.NovgorodReference
-      ? window.NovgorodReference.summarize(query).catch(() => null)
+      ? window.NovgorodReference.summarize(query, lang).catch(() => null)
       : null;
     let settled = false;
     let localTimer = null;
@@ -774,7 +775,7 @@
       const configured = String(window.NOVGOROD_RAG_API || '').replace(/\/+$/, '');
       const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
       const apiBase = isLocal ? '' : configured;
-      const apiUrl = (apiBase || '') + '/api/rag?name=' + encodeURIComponent(query);
+      const apiUrl = (apiBase || '') + '/api/rag?name=' + encodeURIComponent(query) + '&lang=' + lang;
       const controller = new AbortController();
       const apiTimer = setTimeout(() => controller.abort(), 6500);
       const response = await fetch(apiUrl, { cache: 'no-store', signal: controller.signal });
@@ -799,7 +800,7 @@
       return;
     }
     try {
-      const result = localPromise ? await localPromise : await window.NovgorodReference.summarize(query);
+      const result = localPromise ? await localPromise : await window.NovgorodReference.summarize(query, lang);
       if (result && result.summary) {
         setSummary(result.summary, !!result.found);
       } else {
