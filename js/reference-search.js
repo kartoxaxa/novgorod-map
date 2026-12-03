@@ -129,7 +129,12 @@
   }
 
   function toEnglish(value) {
-    return transliterateToLatin(englishSnippet(value));
+    return transliterateToLatin(englishSnippet(value))
+      .replace(/,\s*d\./gi, ' village')
+      .replace(/,\s*s\./gi, ' selo')
+      .replace(/,\s*pos\./gi, ' settlement')
+      .replace(/,\s*rp\./gi, ' urban settlement')
+      .replace(/,\s*kh\./gi, ' farm');
   }
 
   function load() {
