@@ -3,9 +3,9 @@ import re
 from pathlib import Path
 
 try:
-    from .search import PARAGRAPHS, find, pattern
+    from .search import PARAGRAPHS, TABLES, find, pattern
 except ImportError:  # запуск как отдельного файла
-    from search import PARAGRAPHS, find, pattern
+    from search import PARAGRAPHS, TABLES, find, pattern
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -42,6 +42,82 @@ SYSTEM_EN = (
     "If facts are few, give 1–2 points. If no exact information is found, write: “No exact information found.” "
     "Write in English, as briefly as possible."
 )
+
+
+LAT_TO_CYR = [
+    ("shch", "щ"), ("sch", "щ"), ("zh", "ж"), ("kh", "х"), ("ts", "ц"),
+    ("ch", "ч"), ("sh", "ш"), ("yu", "ю"), ("ya", "я"), ("yo", "ё"),
+    ("ye", "е"), ("iy", "ий"), ("ay", "ай"), ("ey", "ей"), ("oy", "ой"),
+    ("uy", "уй"), ("a", "а"), ("b", "б"), ("c", "к"), ("d", "д"), ("e", "е"),
+    ("f", "ф"), ("g", "г"), ("h", "х"), ("i", "и"), ("j", "й"), ("k", "к"),
+    ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"), ("q", "к"),
+    ("r", "р"), ("s", "с"), ("t", "т"), ("u", "у"), ("v", "в"), ("w", "в"),
+    ("x", "кс"), ("y", "й"), ("z", "з")
+]
+
+
+def transliterate_to_cyrillic(value):
+    source = str(value or "").lower()
+    result = []
+    index = 0
+    while index < len(source):
+        pair = next((item for item in LAT_TO_CYR if source.startswith(item[0], index)), None)
+        if pair:
+            result.append(pair[1])
+            index += len(pair[0])
+        else:
+            result.append(source[index])
+            index += 1
+    return "".join(result)
+
+
+def edit_distance(left, right):
+    left = str(left or "")
+    right = str(right or "")
+    if not left:
+        return len(right)
+    if not right:
+        return len(left)
+    previous = list(range(len(right) + 1))
+    for i, left_char in enumerate(left, 1):
+        diagonal = previous[0]
+        previous[0] = i
+        for j, right_char in enumerate(right, 1):
+            above = previous[j]
+            cost = 0 if left_char == right_char else 1
+            previous[j] = min(previous[j] + 1, previous[j - 1] + 1, diagonal + cost)
+            diagonal = above
+    return previous[-1]
+
+
+def english_find(name):
+    target = transliterate_to_cyrillic(name).strip()
+    target_name = target.split()[0] if target else ""
+    scored = []
+    for row in TABLES:
+        cells = row.get("cells") or []
+        source = " ".join(str(cell or "") for cell in cells[:1]).lower().replace("ё", "е")
+        source_name = source.split(",")[0].strip()
+        if not source_name or not target_name:
+            continue
+        if target_name in source_name:
+            score = 0
+        elif abs(len(source_name) - len(target_name)) <= 2:
+            distance = edit_distance(source_name, target_name)
+            score = distance if distance <= 2 else None
+        else:
+            score = None
+        if score is not None:
+            scored.append((score, row))
+    rows = []
+    if scored:
+        best = min(item[0] for item in scored)
+        rows = [row for score, row in scored if score == best]
+    hits = [
+        paragraph for paragraph in PARAGRAPHS
+        if target and target in str(paragraph.get("text", "")).lower().replace("ё", "е")
+    ]
+    return hits, rows, not bool(hits or rows)
 
 
 def page_of(item):
@@ -110,10 +186,14 @@ def summarize(name, hint=None, lang='ru'):
     result = find(name)
     hits, rows = result[0], result[1]
     loose = len(result) > 2 and bool(result[2])
+    fragment_query = name
+    if is_en and not hits and not rows:
+        hits, rows, loose = english_find(name)
+        fragment_query = transliterate_to_cyrillic(name)
     if not hits and not rows:
         return {"summary": None, "pages": [], "used": 0, "total": 0}
 
-    rx = pattern(name)
+    rx = pattern(fragment_query)
     fragments = [row_fragment(r) for r in rows] + [paragraph_fragment(p, rx) for p in hits]
     context, used = pack(fragments)
 
