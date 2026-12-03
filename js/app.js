@@ -671,6 +671,22 @@
     const query = String(name || '').trim();
     if (!query) return;
     setSummary('Ищу в справочнике административно-территориального деления…', false);
+
+    // Если сайт запущен через server.py и в .env заданы API_KEY/ACCOUNT_ID,
+    // сводку делает нейросетевая модель Cloudflare AI.
+    try {
+      const response = await fetch('/api/rag?name=' + encodeURIComponent(query), { cache: 'no-store' });
+      if (response.ok) {
+        const neural = await response.json();
+        if (neural && neural.summary) {
+          setSummary(neural.summary, true);
+          return;
+        }
+      }
+    } catch (error) {
+      // Ниже используется локальная выборка из data/ate.json.
+    }
+
     if (!window.NovgorodReference) {
       setSummary('Модуль поиска по справочнику не загрузился.', false);
       return;
