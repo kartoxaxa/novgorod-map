@@ -33,7 +33,6 @@ main = "src/worker.js"
 [assets]
 directory = "."
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
 
 [ai]
 binding = "AI"
