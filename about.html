@@ -98,6 +98,9 @@
     .team-link { margin: 10px 0 0; font-size: 14px; line-height: 1.6; }
     .team-link a { color: var(--accent); text-decoration: underline; }
     .team-link a:hover { color: var(--accent-dark); }
+    .section-head p.team-customer { margin-top: 1.6em; }
+    .site-footer { flex-direction: column; justify-content: center; text-align: center; }
+    .footer-orgs p { margin: 0; line-height: 1.6; }
 
     .archive-credit { margin: 18px 0 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
     .archive-credit a { color: var(--accent); }
@@ -314,12 +317,12 @@
         <span class="kicker">Зимний университет-2026</span>
         <h2 class="team-title">О проекте</h2>
         <p>ГИС-Атлас создан в рамках международного проекта «Зимний университет-2026» в Великом Новгороде на площадке Новгородского государственного университета имени Ярослава Мудрого (НовГУ) совместно с Государственным архивом Новгородской области (ГАНО).</p>
-        <p>Представитель заказчика проекта: <em>Борис Кириллович Зорин</em> — заместитель директора ГАНО.</p>
+        <p class="team-customer">Представитель заказчика проекта: <em>Борис Кириллович Зорин</em> — заместитель директора ГАНО.</p>
       </div>
       <h3 class="team-heading">Наставники и команда проекта</h3>
       <p class="team-subhead">Наставники</p>
-      <p class="team-member">Проектный наставник: <em>Николай Вячеславович Салоников</em> — Новгородский государственный университет им. Ярослава Мудрого, к.и.н., доцент КВИМО</p>
-      <p class="team-member">Инженерный наставник: <em>Дмитрий Владимирович Семенов</em> — Заведующий лабораторией ГИС КГиТДЗ ПТИ НовГУ</p>
+      <p class="team-member">Проектный наставник: <em>Николай Вячеславович Салоников</em> — Новгородский государственный университет им. Ярослава Мудрого, к.и.н., доцент КВИМО;</p>
+      <p class="team-member">Инженерный наставник: <em>Дмитрий Владимирович Семенов</em> — Заведующий лабораторией ГИС КГиТДЗ ПТИ НовГУ.</p>
       <p class="team-subhead">Команда проекта</p>
       <ol class="team-list">
         <li><em>Анастасия Витальевна Ритус</em>, студентка IV курса, ИСиТ, БарГУ (Беларусь);</li>
@@ -349,13 +352,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>Подложка: © OpenStreetMap · © EvaMaps. Границы и пункты: © OpenStreetMap contributors (ODbL).</span>
-    <nav aria-label="Ссылки подвала">
-      <a href="map.html">Карта</a>
-      <a class="admin-nav-link" href="admin.html">Редактировать карту</a>
-      <a href="about.html">О проекте</a>
-    </nav>
-    <span>© ГИС-Атлас Великого Новгорода</span>
+    <div class="footer-orgs">
+      <p>Новгородский государственный университет имени Ярослава Мудрого</p>
+      <p>Государственный архив Новгородской области</p>
+      <p>2026 год</p>
+    </div>
   </footer>
 
   <script src="js/admin-nav.js?v=4"></script>
