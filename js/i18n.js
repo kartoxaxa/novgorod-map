@@ -75,6 +75,7 @@
     "В качестве основных источников были использованы «Справочник административно-территориального деления Новгородской губернии и области» (2009 г.) и отсканированные исторические карты Новгородской губернии и области за период XVIII–XXI веков.": "The main sources were the “Reference Book on the Administrative-Territorial Division of Novgorod Governorate and Oblast” (2009) and scanned historical maps of Novgorod Governorate and Oblast from the 18th–21st centuries.",
     "Архивные файлы": "Archive files",
     "Геометрия уездов собрана из файлов MapInfo: точки переводятся в широту и долготу и сохраняются в формате сайта. Оригинальные координаты остаются в архиве.": "District geometry is assembled from MapInfo files: points are converted to latitude and longitude and saved in the site format. The original coordinates remain in the archive.",
+    "Геометрия уездов собрана из файлов ГИС Аксиомы: точки переводятся в широту и долготу и сохраняются в формате сайта. Оригинальные координаты остаются в архиве.": "District geometry is assembled from GIS Axioma files: points are converted to latitude and longitude and saved in the site format. The original coordinates remain in the archive.",
     "Современная подложка": "Modern base map",
     "Карта EvaMaps служит фоном. Поверх неё отрисовываются границы исторических областей Новгорода XVIII-XX веков.": "The EvaMaps map serves as the background. Historical borders of Novgorod from the 18th–20th centuries are drawn on top.",
     "Хранилище карт": "Map storage",
