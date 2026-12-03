@@ -77,6 +77,23 @@ button { font: inherit; cursor: pointer; }
 }
 .site-nav a:hover { background: rgba(166, 62, 48, 0.1); color: var(--accent-dark); }
 .site-nav a.is-active { background: var(--accent); color: #fff; }
+.lang-toggle {
+  margin-left: 4px;
+  padding: 8px 11px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.lang-toggle:hover { opacity: 1; background: rgba(255, 255, 255, 0.14); }
+.page-map .lang-toggle, .page-home .lang-toggle { border-color: rgba(255, 255, 255, 0.7); }
 .header-action {
   padding: 9px 16px;
   border: 1px solid var(--line);
@@ -465,7 +482,49 @@ button { font: inherit; cursor: pointer; }
 .legend-swatch { display: inline-block; width: 20px; height: 12px; margin-right: 10px; border-radius: 4px; background: #c45542; vertical-align: middle; }
 .legend-foot { margin: 12px 0 0; color: var(--ink-soft); font-size: 11px; }
 .map-column { position: relative; height: 100%; min-height: 0; overflow: hidden; background: #e8ddcd; }
-#map { position: absolute; inset: 0; }
+#map { position: absolute; inset: 0; transition: opacity 180ms ease; }
+.map-column.is-map-switching #map { opacity: 0.35; }
+.map-column.is-map-entering #map { animation: map-enter 260ms ease both; }
+@keyframes map-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #map { transition: none; }
+  .map-column.is-map-entering #map { animation: none; }
+}
+.lost-notice {
+  position: absolute;
+  z-index: 1095;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  max-width: 560px;
+  padding: 12px 14px;
+  border: 1px solid #c25a48;
+  border-left: 4px solid #982a1d;
+  border-radius: 12px;
+  background: rgba(255, 250, 242, 0.97);
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgba(60, 34, 27, 0.18);
+}
+.lost-notice[hidden] { display: none !important; }
+.lost-notice-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.lost-notice-head strong { color: #982a1d; font-size: 13px; }
+.lost-notice-body { color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+.lost-notice-body p { margin: 3px 0; }
+.lost-notice-close {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 34, 27, 0.08);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
 .map-toolbar {
   position: absolute;
   z-index: 1090;

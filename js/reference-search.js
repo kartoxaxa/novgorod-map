@@ -128,8 +128,54 @@
     return buildSummary(name, data);
   }
 
+  function cleanLostName(value) {
+    return String(value || '')
+      .replace(/[,\s]+(д|с|п|х|м|пос|рп|ст-ца|хутор|колония)\.?\s*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isLostRow(row) {
+    const text = normalize((row.section || '') + ' ' + (row.cells || []).join(' '));
+    return /приложение\s*4/.test(text) ||
+      /снят[аы]?\s+с\s+(учёта|регистрации)|исключ|упраздн|ликвидир/i.test(text);
+  }
+
+  async function findLost(name) {
+    const data = await load();
+    const query = normalize(name);
+    if (!query) return { found: false, items: [] };
+    const allRows = (data.tables || []).filter(isLostRow);
+    const appendix4 = allRows.filter((row) => normalize(row.section || '').includes('приложение 4'));
+    const pool = appendix4.length ? appendix4 : allRows;
+    let matches = pool.filter((row) => normalize((row.cells || [])[0] || '').includes(query));
+    if (!matches.length) {
+      const stems = words(name).map(stem).filter(Boolean);
+      if (stems.length) {
+        matches = pool.filter((row) => {
+          const value = normalize((row.cells || [])[0] || '');
+          return stems.every((part) => value.includes(part));
+        });
+      }
+    }
+    return {
+      found: matches.length > 0,
+      items: matches.slice(0, 4).map((row) => {
+        const cells = (row.cells || []).map((cell) => String(cell || '').trim()).filter(Boolean);
+        return {
+          name: cleanLostName(cells[0] || ''),
+          selsoviet: cells[1] || '',
+          district: cells[2] || '',
+          event: cells.slice(3).join(' · '),
+          page: pageOf(row)
+        };
+      })
+    };
+  }
+
   window.NovgorodReference = {
     load: load,
-    summarize: summarize
+    summarize: summarize,
+    findLost: findLost
   };
 })();

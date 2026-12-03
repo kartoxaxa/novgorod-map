@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=47">
+  <link rel="stylesheet" href="css/style.css?v=48">
   <style>
     /* Палитра страницы «О проекте» */
     .page-map {
@@ -261,6 +261,13 @@
 
       <section class="map-column" aria-label="Карта Новгородской области">
         <div id="map"></div>
+        <aside id="lostNotice" class="lost-notice" aria-live="polite" hidden>
+          <div class="lost-notice-head">
+            <strong id="lostNoticeTitle">Населённый пункт утрачен</strong>
+            <button id="closeLostNotice" class="lost-notice-close" type="button" aria-label="Закрыть уведомление">×</button>
+          </div>
+          <div id="lostNoticeBody" class="lost-notice-body"></div>
+        </aside>
         <button id="resetView" class="map-button" type="button" hidden>Вернуться к Новгородской области</button>
 
         <section id="legendCard" class="card legend-card" aria-labelledby="legendTitle" hidden>
@@ -323,8 +330,9 @@
   <script src="data/shared-maps.js?v=1"></script>
   <script src="data/rag-config.js?v=2"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/reference-search.js?v=2"></script>
-  <script src="js/app.js?v=68"></script>
+  <script src="js/reference-search.js?v=3"></script>
+  <script src="js/i18n.js?v=1"></script>
+  <script src="js/app.js?v=69"></script>
   <script src="js/admin-nav.js?v=4"></script>
   <script>
     (function () {

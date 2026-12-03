@@ -10,6 +10,7 @@
   const normalizeMapData = geo && typeof geo.normalizeMapData === 'function'
     ? geo.normalizeMapData
     : (data) => data;
+  const t = (text) => window.NovgorodI18n ? window.NovgorodI18n.t(text) : String(text || '');
 
   function safeYear(value, fallback) {
     const year = Number(value);
@@ -117,6 +118,7 @@
   const mapVariants = Array.from(variantsByRange.values());
   mapVariants.sort((a, b) => b.from - a.from || b.to - a.to || (b.priority || 0) - (a.priority || 0));
   let currentMap = mapVariants[0] || null;
+  let mapSwitchTimer = null;
 
   function mapForYear(year) {
     const value = Number(year);
@@ -165,6 +167,10 @@
     summarySheet: $('summarySheet'),
     summarySheetBody: $('summarySheetBody'),
     closeSummarySheet: $('closeSummarySheet'),
+    lostNotice: $('lostNotice'),
+    lostNoticeTitle: $('lostNoticeTitle'),
+    lostNoticeBody: $('lostNoticeBody'),
+    closeLostNotice: $('closeLostNotice'),
     timelineCard: $('timelineCard'),
     historyTitle: $('historyTitle'),
     yearSlider: $('yearSlider'),
@@ -206,6 +212,12 @@
     scrollWheelZoom: true
   });
 
+  const mapColumn = document.querySelector('.map-column');
+  if (mapColumn) {
+    mapColumn.classList.add('is-map-entering');
+    setTimeout(() => mapColumn.classList.remove('is-map-entering'), 320);
+  }
+
   const historySlot = { current: null };
   const highlightSlot = { current: null };
   const markerSlot = { current: null };
@@ -230,6 +242,18 @@
     [historySlot, highlightSlot, markerSlot, labelSlot].forEach((slot) => {
       if (slot.current) slot.current.onRender(map.transform);
     });
+  }
+
+  function flyToPosition(lng, lat, zoom) {
+    if (typeof map.flyTo === 'function') {
+      map.flyTo([lng, lat], zoom, { duration: 0.75 });
+      return;
+    }
+    if (typeof map.setView === 'function') {
+      map.setView([lng, lat], zoom, { animate: true });
+      return;
+    }
+    if (typeof map.panTo === 'function') map.panTo([lng, lat], { animate: true });
   }
 
   function normalize(value) {
@@ -412,9 +436,7 @@
       }
     }
     if (shouldPan && !rings.length) {
-      const zoom = Math.max(map.getZoom(), 8);
-      if (typeof map.setView === 'function') map.setView([lng, lat], zoom);
-      else if (typeof map.panTo === 'function') map.panTo([lng, lat]);
+      flyToPosition(lng, lat, Math.max(map.getZoom(), 8));
     }
     return label;
   }
@@ -539,7 +561,7 @@
     return best;
   }
 
-  function renderHistory(year, forcedVariant, preserveView) {
+  function renderHistoryNow(year, forcedVariant, preserveView) {
     const milestone = nearestMilestone(year);
     const variant = forcedVariant || mapForYear(year);
     currentMap = variant || null;
@@ -611,6 +633,20 @@
     }
   }
 
+  function renderHistory(year, forcedVariant, preserveView) {
+    const variant = forcedVariant || mapForYear(year);
+    if (mapColumn && variant !== currentMap) {
+      mapColumn.classList.add('is-map-switching');
+      clearTimeout(mapSwitchTimer);
+      mapSwitchTimer = setTimeout(() => {
+        renderHistoryNow(year, forcedVariant, preserveView);
+        mapColumn.classList.remove('is-map-switching');
+      }, 150);
+      return;
+    }
+    renderHistoryNow(year, forcedVariant, preserveView);
+  }
+
   function updateTimelineProgress() {
     const min = Number(els.yearSlider.min) || firstYear;
     const max = Number(els.yearSlider.max) || lastYear;
@@ -670,9 +706,44 @@
     if (els.summaryDot) els.summaryDot.hidden = !found;
   }
 
+  function hideLostNotice() {
+    if (els.lostNotice) els.lostNotice.hidden = true;
+  }
+
+  async function showLostNotice(name) {
+    const query = String(name || '').trim();
+    if (!els.lostNotice || !query || !window.NovgorodReference ||
+        typeof window.NovgorodReference.findLost !== 'function') {
+      hideLostNotice();
+      return;
+    }
+    try {
+      const result = await window.NovgorodReference.findLost(query);
+      if (!result || !result.found || !result.items.length) {
+        hideLostNotice();
+        return;
+      }
+      if (els.lostNoticeTitle) els.lostNoticeTitle.textContent = t('Населённый пункт утрачен');
+      els.lostNoticeBody.innerHTML = result.items.slice(0, 3).map((item) => {
+        const details = [];
+        if (item.district) details.push(t('Район') + ': ' + item.district);
+        if (item.selsoviet) details.push(t('Сельсовет') + ': ' + item.selsoviet);
+        if (item.event) details.push(item.event);
+        if (item.page) details.push(t('Страница') + ': ' + item.page);
+        return '<p><strong>' + escapeHtml(item.name || query) + '</strong>' +
+          (details.length ? '<br>' + details.map((value) => escapeHtml(value)).join(' · ') : '') +
+          '</p>';
+      }).join('');
+      els.lostNotice.hidden = false;
+    } catch (error) {
+      hideLostNotice();
+    }
+  }
+
   async function runReferenceSearch(name) {
     const query = String(name || '').trim();
     if (!query) return;
+    showLostNotice(query);
     setSummary('Ищу в справочнике административно-территориального деления…', false);
 
     // Локально сводку делает server.py, на публичном сайте — Cloudflare Worker.
@@ -741,6 +812,9 @@
   }
   if (els.closeSummarySheet && els.summarySheet) {
     els.closeSummarySheet.addEventListener('click', () => { els.summarySheet.hidden = true; });
+  }
+  if (els.closeLostNotice) {
+    els.closeLostNotice.addEventListener('click', hideLostNotice);
   }
 
   function summaryLine(what, year) {
@@ -872,6 +946,7 @@
     const { state, county } = addressParts(item);
     const inside = /\u041d\u043e\u0432\u0433\u043e\u0440\u043e\u0434\u0441\u043a\u0430\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u044c/i.test(state);
     const name = placeName(item);
+    showLostNotice(name);
 
     const lng = Number(item.lon);
     const lat = Number(item.lat);
