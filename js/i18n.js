@@ -234,7 +234,41 @@
     "Все исторические карты за период XVIII-XXI веков полностью отрисованы и подключены к поисковой системе. В систему подключена возможность поиска населённых пунктов по их старым наименованиям, указаны названия тех архивов, где ориентировочно хранятся документы об истории искомых территориальных единиц. В дальнейшем на основании архивных материалов планируется внести информацию о конкретных годах существования отдельных населённых пунктов, указать причины их переименований и исчезновений, а также дополнить историческими сведениями справки о каждом пункте.": "All historical maps from the 18th–21st centuries are fully drawn and connected to the search system. The system now supports searching settlements by their old names and lists the archives where documents about the history of the relevant territorial units are tentatively held. In the future, based on archival materials, information about the specific years of existence of individual settlements, the reasons for their renaming and disappearance, and historical notes for each settlement are planned to be added.",
     "Новгородский государственный университет имени Ярослава Мудрого": "Yaroslav-the-Wise Novgorod State University",
     "Государственный архив Новгородской области": "State Archive of Novgorod Oblast",
-    "2026 год": "2026"
+    "2026 год": "2026",
+
+    "Сначала создайте или откройте нужную карту и укажите её года, затем загружайте папку с файлами — данные попадут именно в неё. Карты хранятся в самом сайте и не зависят от папки на диске. «Сохранить текущую как новую» создаёт отдельную копию; остальные кнопки сохранения обновляют открытую карту, не создавая карту с чужими годами.": "First create or open the required map and set its years, then load a folder with files — the data will go into that map. Maps are stored on the site itself and do not depend on a folder on disk. “Save current as new” creates a separate copy; the other save buttons update the open map without creating a map with someone else's years.",
+    "Файл shared-maps.js положите в папку data/ и сделайте git push — карты появятся у всех на сайте.": "Place the shared-maps.js file in the data/ folder and run git push — the maps will appear for everyone on the site.",
+    "Каждая строка: долгота широта. Пустая строка — новая фигура 38.64101 59.37909": "Each line: longitude latitude. An empty line starts a new shape 38.64101 59.37909",
+    "Карта не выбрана — импорт создаст слои, но сохранение потребует выбрать карту.": "No map selected — import will create layers, but saving will require selecting a map.",
+    "Map не выбрана — импорт создаст слои, но сохранение потребует выбрать карту.": "No map selected — import will create layers, but saving will require selecting a map.",
+    "Слоёв пока нет. Загрузите файлы или создайте слой.": "No layers yet. Load files or create a layer.",
+    "Включите режим, чтобы создавать точки кликом и перетаскивать их мышью.": "Enable the mode to create points by clicking and drag them with the mouse.",
+    "Показаны все точки выбранного слоя. Клик по точке выбирает фигуру.": "All points of the selected layer are shown. Click a point to select its shape.",
+    "Показаны точки только выбранной фигуры.": "Only the points of the selected shape are shown.",
+    "Нет загруженных слоёв.": "No layers loaded.",
+    "Проверка пройдена: критичных замечаний нет.": "Check passed: no critical issues.",
+    "Нет сохранённых карт для публикации.": "No saved maps to publish.",
+    "Файл shared-maps.js скачан. Замените им data/shared-maps.js и сделайте git push.": "The shared-maps.js file has been downloaded. Replace data/shared-maps.js with it and run git push.",
+    "100 км": "100 km",
+    "Приблизить": "Zoom in",
+    "Отдалить": "Zoom out",
+    "Граница": "Border",
+    "Уезд / район": "District / county",
+    "Правка": "Edit",
+    "Скрыт": "Hidden",
+    "Сохранённая карта": "Saved map",
+    "Открыть для правки": "Open for editing",
+    "Показать на сайте": "Show on site",
+    "Удалить": "Delete",
+    "Создать новую карту": "Create a new map",
+    "Файлы не распознаны.": "Files not recognized.",
+    "Некорректный JSON": "Invalid JSON",
+    "Уезд": "District",
+    "Слой": "Layer",
+    "Фигура": "Shape",
+    "Линия": "Line",
+    "Точка": "Point",
+    "Подпись": "Label"
   };
 
   const PLACE_NAMES = {
@@ -371,7 +405,54 @@
     ["Закрыть", "Close"],
     ["Открыть карту", "Open map"],
     ["О проекте", "About the project"],
-    ["Карта", "Map"]
+    ["Карта", "Map"],
+    ["Не удалось", "Failed to"],
+    ["Нечего сохранять", "Nothing to save"],
+    ["Очистить текущую карту?", "Clear the current map?"],
+    ["Текущая карта очищена", "The current map has been cleared"],
+    ["Сохранённых карт пока нет", "No saved maps yet"],
+    ["Открыть другую карту?", "Open another map?"],
+    ["Удалить карту", "Delete map"],
+    ["Укажите года", "Specify the years"],
+    ["Года должны быть", "Years must be"],
+    ["Нет открытой карты", "No map is open"],
+    ["Создать новую карту?", "Create a new map?"],
+    ["Карта с названием", "A map named"],
+    ["Редактор карт ГИС Атласа", "GIS Atlas map editor"],
+    ["Новая карта", "New map"],
+    ["Текущая карта сохранена как", "The current map was saved as"],
+    ["Открыта:", "Open:"],
+    ["Не удалось подогнать карту", "Failed to fit the map"],
+    ["Не удалось сохранить слои", "Failed to save layers"],
+    ["Не удалось загрузить слои", "Failed to load layers"],
+    ["Выбрано:", "Selected:"],
+    ["В этой фигуре пока нет точек.", "This shape has no points yet."],
+    ["В слое пока нет линий.", "The layer has no lines yet."],
+    ["Выберите хотя бы две точки", "Select at least two points"],
+    ["Линия из", "Line of"],
+    ["Отметьте линии", "Mark the lines"],
+    ["Удалено линий:", "Lines deleted:"],
+    ["Перетащите, чтобы переместить весь слой", "Drag to move the entire layer"],
+    ["Клик по карте добавляет точку", "Click on the map to add a point"],
+    ["Клик по отрезку", "Click on a segment"],
+    ["Показаны все точки", "All points are shown"],
+    ["Показаны точки только", "Only points are shown"],
+    ["Перетаскивайте маркеры", "Drag the markers"],
+    ["Уезд «", "District “"],
+    ["Слой «", "Layer “"],
+    ["» не содержит фигур.", "” contains no shapes."],
+    ["меньше двух точек.", "fewer than two points."],
+    ["повторов подряд", "consecutive duplicates"],
+    ["разрывов > 0.1°", "gaps > 0.1°"],
+    ["кольцо не замкнуто.", "ring is not closed."],
+    ["определён район", "county determined"],
+    ["точек", "points"],
+    ["фигур", "shapes"],
+    ["линий", "lines"],
+    ["уезд", "district"],
+    ["граница", "border"],
+    ["подпись", "label"],
+    ["правка", "edit"]
   ].sort((a, b) => b[0].length - a[0].length);
 
   const originalText = new WeakMap();
@@ -408,6 +489,12 @@
     return false;
   }
 
+  function shouldSkipAttributes(element) {
+    if (!element || element.nodeType !== 1) return true;
+    if (element.closest('[data-i18n-skip]')) return true;
+    return element.tagName === 'SCRIPT' || element.tagName === 'STYLE' || element.tagName === 'NOSCRIPT';
+  }
+
   function translateTextNode(node) {
     if (!node || !node.nodeValue || !/\S/.test(node.nodeValue)) return;
     if (shouldSkip(node.parentElement)) return;
@@ -432,7 +519,7 @@
   }
 
   function translateAttributes(element) {
-    if (!element || element.nodeType !== 1 || shouldSkip(element)) return;
+    if (shouldSkipAttributes(element)) return;
     let saved = originalAttrs.get(element);
     ATTRS.forEach((attr) => {
       if (!element.hasAttribute(attr)) return;
@@ -459,8 +546,8 @@
       return;
     }
     if (root.nodeType !== 1) return;
-    if (shouldSkip(root)) return;
     translateAttributes(root);
+    if (shouldSkip(root)) return;
     Array.prototype.forEach.call(root.childNodes, walk);
   }
 
