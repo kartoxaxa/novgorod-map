@@ -647,7 +647,7 @@
     });
     els.saveSiteBtn.addEventListener('click', saveToSite);
     els.resetSiteBtn.addEventListener('click', resetSite);
-    els.validateBtn.addEventListener('click', validateAll);
+    if (els.validateBtn) els.validateBtn.addEventListener('click', validateAll);
     els.deleteLayerBtn.addEventListener('click', deleteSelectedLayer);
     els.deleteShapeBtn.addEventListener('click', deleteSelectedShape);
     els.applyPointsBtn.addEventListener('click', () => applyPoints('replace'));
@@ -1929,6 +1929,7 @@
   }
 
   function setValidation(items) {
+    if (!els.validationList) return;
     els.validationList.innerHTML = '';
     items.forEach((item) => {
       const li = document.createElement('li');
