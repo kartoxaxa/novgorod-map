@@ -26,6 +26,8 @@ const SYSTEM_EN = (
   'Do not add anything that is not in the fragments. ' +
   'If the fragments concern different places with the same name, put the selsoviet or district in brackets. ' +
   'If facts are few, give 1–2 points. If no exact information is found, write: “No exact information found.” ' +
+  'Translate all Russian terms and names into English or standard Latin transliteration. ' +
+  'Do not leave Cyrillic text, abbreviations such as “oblispolkom”, or the sign “№” in the answer. ' +
   'Write in English, as briefly as possible.'
 );
 
@@ -227,6 +229,16 @@ async function loadData(request, env) {
   return dataPromise;
 }
 
+function englishSummary(value) {
+  return String(value || '')
+    .replace(/\boblispolkom\b/gi, 'regional executive committee')
+    .replace(/\braispolkom\b/gi, 'district executive committee')
+    .replace(/\bispolkom\b/gi, 'executive committee')
+    .replace(/№/g, 'No.')
+    .replace(/\(стр\.\s*(\d+)\)/g, '(p. $1)')
+    .replace(/\bстр\.\s*/g, 'p. ');
+}
+
 function json(status, payload) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -274,8 +286,9 @@ export async function handleRag(request, env) {
       temperature: 0.1
     });
 
+    const summary = answer.response || answer.result?.response || '';
     return json(200, {
-      summary: answer.response || answer.result?.response || '',
+      summary: lang === 'en' ? englishSummary(summary) : summary,
       pages: packed.pages,
       used: packed.used,
       total: packed.total,

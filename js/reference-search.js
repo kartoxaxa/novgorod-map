@@ -104,6 +104,34 @@
       .replace(/№/g, 'No.');
   }
 
+  const CYR_TO_LAT = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
+    'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
+    'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+    'ф': 'f', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch',
+    'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+  };
+
+  function transliterateToLatin(value) {
+    let result = '';
+    for (const char of String(value || '')) {
+      const lower = char.toLowerCase();
+      const mapped = CYR_TO_LAT[lower];
+      if (mapped === undefined) {
+        result += char;
+      } else if (char !== lower && mapped) {
+        result += mapped[0].toUpperCase() + mapped.slice(1);
+      } else {
+        result += mapped;
+      }
+    }
+    return result;
+  }
+
+  function toEnglish(value) {
+    return transliterateToLatin(englishSnippet(value));
+  }
+
   function load() {
     if (!dataPromise) {
       dataPromise = fetch(DATA_URL, { cache: 'no-cache' })
@@ -197,7 +225,7 @@
       if (page) pages.add(page);
       const tail = cells.length > 1 ? cells.slice(1).join(' · ') : '';
       let line = cells[0] + (tail ? ' — ' + tail : '') + (page ? (isEn ? ' (p. ' : ' (стр. ') + page + ')' : '');
-      if (isEn) line = englishSnippet(line);
+      if (isEn) line = toEnglish(line);
       parts.push('• ' + (line.length > 260 ? line.slice(0, 260).trim() + '…' : line));
     });
 
@@ -206,7 +234,7 @@
       if (page) pages.add(page);
       let text = String(paragraph.text || '').replace(/\s+/g, ' ').trim();
       if (!text) return;
-      if (isEn) text = englishSnippet(text);
+      if (isEn) text = toEnglish(text);
       const short = text.length > 260 ? text.slice(0, 260).trim() + '…' : text;
       parts.push('• ' + short + (page ? (isEn ? ' (p. ' : ' (стр. ') + page + ')' : ''));
     });
@@ -280,6 +308,7 @@
   window.NovgorodReference = {
     load: load,
     summarize: summarize,
-    findLost: findLost
+    findLost: findLost,
+    toEnglish: toEnglish
   };
 })();

@@ -727,14 +727,18 @@
         hideLostNotice();
         return;
       }
+      const isEn = window.NovgorodI18n && window.NovgorodI18n.lang === 'en';
+      const display = (value) => isEn && window.NovgorodReference && window.NovgorodReference.toEnglish
+        ? window.NovgorodReference.toEnglish(value)
+        : value;
       if (els.lostNoticeTitle) els.lostNoticeTitle.textContent = t('Населённый пункт утрачен');
       els.lostNoticeBody.innerHTML = result.items.slice(0, 3).map((item) => {
         const details = [];
-        if (item.district) details.push(t('Район') + ': ' + item.district);
-        if (item.selsoviet) details.push(t('Сельсовет') + ': ' + item.selsoviet);
-        if (item.event) details.push(item.event);
+        if (item.district) details.push(t('Район') + ': ' + display(item.district));
+        if (item.selsoviet) details.push(t('Сельсовет') + ': ' + display(item.selsoviet));
+        if (item.event) details.push(display(item.event));
         if (item.page) details.push(t('Страница') + ': ' + item.page);
-        return '<p><strong>' + escapeHtml(item.name || query) + '</strong>' +
+        return '<p><strong>' + escapeHtml(display(item.name || query)) + '</strong>' +
           (details.length ? '<br>' + details.map((value) => escapeHtml(value)).join(' · ') : '') +
           '</p>';
       }).join('');
