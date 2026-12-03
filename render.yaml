@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: novgorod-map-rag
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: API_KEY
+        sync: false
+      - key: ACCOUNT_ID
+        sync: false
+      - key: LLM_MODEL
+        value: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"

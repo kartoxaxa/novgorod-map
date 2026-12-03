@@ -675,7 +675,9 @@
     // Если сайт запущен через server.py и в .env заданы API_KEY/ACCOUNT_ID,
     // сводку делает нейросетевая модель Cloudflare AI.
     try {
-      const response = await fetch('/api/rag?name=' + encodeURIComponent(query), { cache: 'no-store' });
+      const apiBase = String(window.NOVGOROD_RAG_API || '').replace(/\/+$/, '');
+      const apiUrl = (apiBase || '') + '/api/rag?name=' + encodeURIComponent(query);
+      const response = await fetch(apiUrl, { cache: 'no-store' });
       if (response.ok) {
         const neural = await response.json();
         if (neural && neural.summary) {
