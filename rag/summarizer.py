@@ -1,5 +1,6 @@
 import os
 import re
+from pathlib import Path
 
 try:
     from .search import PARAGRAPHS, find, pattern
@@ -9,7 +10,7 @@ except ImportError:  # запуск как отдельного файла
 from dotenv import load_dotenv
 from openai import OpenAI
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
 API_KEY = os.getenv("API_KEY")
 ACCOUNT_ID = os.getenv("ACCOUNT_ID")
 MODEL = os.environ.get("LLM_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast")
