@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=46">
+  <link rel="stylesheet" href="css/style.css?v=47">
   <style>
     /* Палитра страницы «О проекте» */
     .page-map {
@@ -231,7 +231,7 @@
     <div class="map-layout">
       <aside class="sidebar">
         <section class="card request-card" aria-labelledby="requestTitle">
-          <button id="toggleSearchBtn" class="toggle-search-btn" type="button" aria-expanded="true">Скрыть поиск</button>
+          <button id="toggleSearchBtn" class="panel-arrow panel-arrow--search" type="button" aria-expanded="true" aria-label="Скрыть поиск">▲</button>
           <h2 id="requestTitle">Поиск места</h2>
           <form id="requestForm" novalidate>
             <label class="field" for="yearInput">
@@ -261,25 +261,6 @@
 
       <section class="map-column" aria-label="Карта Новгородской области">
         <div id="map"></div>
-        <div class="map-toolbar" aria-label="Инструменты карты">
-          <a href="about.html">Исторические карты</a>
-          <a href="about.html">О городе</a>
-          <button id="settingsButton" type="button" aria-expanded="false">Настройки</button>
-        </div>
-        <section id="settingsPanel" class="settings-panel" hidden aria-label="Настройки карты">
-          <h2>Настройки карты</h2>
-          <label class="settings-row" for="zoomPosition">
-            <span>Кнопки масштаба</span>
-            <select id="zoomPosition">
-              <option value="lower" selected>Ниже</option>
-              <option value="top">Сверху</option>
-            </select>
-          </label>
-          <label class="settings-row" for="showScale">
-            <span>Масштабная линейка</span>
-            <input id="showScale" type="checkbox" checked>
-          </label>
-        </section>
         <button id="resetView" class="map-button" type="button" hidden>Вернуться к Новгородской области</button>
 
         <section id="legendCard" class="card legend-card" aria-labelledby="legendTitle" hidden>
@@ -298,6 +279,7 @@
             <span id="historyTitle" class="timeline-place">Выберите место на карте или в поиске</span>
             <strong id="yearValue" class="timeline-year">1789</strong>
             <button id="legendToggleBtn" class="timeline-legend-btn" type="button" aria-expanded="false">Обозначения</button>
+            <button id="toggleTimelineBtn" class="panel-arrow panel-arrow--timeline" type="button" aria-expanded="true" aria-label="Свернуть ползунок">▼</button>
           </div>
           <input id="yearSlider" type="range" min="1785" max="2026" step="1" value="1789"
                  aria-label="Год показа границ">
@@ -309,6 +291,8 @@
     </div>
   </main>
 
+  <button id="showSearchBtn" class="show-panel-btn show-panel-btn--search" type="button" aria-label="Показать поиск">▼</button>
+  <button id="showTimelineBtn" class="show-panel-btn show-panel-btn--timeline" type="button" aria-label="Показать ползунок">▲</button>
   <button id="summaryFab" class="summary-fab" type="button" aria-label="Открыть сводку">
     <span>Сводка</span>
     <span id="summaryDot" class="summary-dot" hidden></span>
@@ -340,7 +324,7 @@
   <script src="data/rag-config.js?v=1"></script>
   <script src="js/geo-index.js?v=8"></script>
   <script src="js/reference-search.js?v=1"></script>
-  <script src="js/app.js?v=66"></script>
+  <script src="js/app.js?v=67"></script>
   <script src="js/admin-nav.js?v=4"></script>
   <script>
     (function () {

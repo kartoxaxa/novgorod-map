@@ -154,6 +154,9 @@
     suggestions: $('suggestions'),
     requestCard: document.querySelector('.request-card'),
     toggleSearchBtn: $('toggleSearchBtn'),
+    showSearchBtn: $('showSearchBtn'),
+    toggleTimelineBtn: $('toggleTimelineBtn'),
+    showTimelineBtn: $('showTimelineBtn'),
     summaryCard: $('summaryCard'),
     summaryBody: $('summaryBody'),
     closeSummaryCard: $('closeSummaryCard'),
@@ -703,9 +706,26 @@
 
   if (els.toggleSearchBtn && els.requestCard) {
     els.toggleSearchBtn.addEventListener('click', () => {
-      const collapsed = els.requestCard.classList.toggle('is-collapsed');
-      els.toggleSearchBtn.textContent = collapsed ? 'Показать поиск' : 'Скрыть поиск';
-      els.toggleSearchBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      document.body.classList.add('search-collapsed');
+      els.toggleSearchBtn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  if (els.showSearchBtn) {
+    els.showSearchBtn.addEventListener('click', () => {
+      document.body.classList.remove('search-collapsed');
+      if (els.toggleSearchBtn) els.toggleSearchBtn.setAttribute('aria-expanded', 'true');
+    });
+  }
+  if (els.toggleTimelineBtn) {
+    els.toggleTimelineBtn.addEventListener('click', () => {
+      document.body.classList.add('timeline-collapsed');
+      els.toggleTimelineBtn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  if (els.showTimelineBtn) {
+    els.showTimelineBtn.addEventListener('click', () => {
+      document.body.classList.remove('timeline-collapsed');
+      if (els.toggleTimelineBtn) els.toggleTimelineBtn.setAttribute('aria-expanded', 'true');
     });
   }
   if (els.closeSummaryCard && els.summaryCard) {
