@@ -335,6 +335,7 @@
     "Парфинский район": "Parfinsky District",
     "Холмский район": "Kholmsky District",
     "Мошенской район": "Moshenskoy District",
+    "Марёвский район": "Maryovsky District",
     "Боровичи": "Borovichi",
 
     "Борис Кириллович Зорин": "Boris Kirillovich Zorin",
