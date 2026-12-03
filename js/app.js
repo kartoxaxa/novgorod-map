@@ -365,7 +365,7 @@
         replaceLayer(highlightSlot, layer);
         activeModernArea = activeUezd.modernArea || geo.detectModernArea(activeUezd) || '';
         if (shouldPan) fitRings([ring], 10);
-        return activeUezd.name;
+        return t(activeUezd.name);
       }
       replaceLayer(highlightSlot, null);
     }
@@ -463,13 +463,17 @@
       icon.style.cssText = 'display:block;width:0;height:0;';
       labels.push(EvaMaps.marker(position, {
         icon: icon,
-        label: district.shortName || shortUezdName(district.name),
+        label: t(district.shortName || shortUezdName(district.name)),
         keyboard: false,
         riseOnHover: false
       }));
     });
     replaceLayer(labelSlot, EvaMaps.layerGroup(labels));
   }
+
+  document.addEventListener('novgorod:langchange', () => {
+    if (currentMap) renderUezdLabels();
+  });
 
   function showPlaceOnMap(place) {
     clearSelection();
@@ -744,7 +748,25 @@
     const query = String(name || '').trim();
     if (!query) return;
     showLostNotice(query);
-    setSummary('Ищу в справочнике административно-территориального деления…', false);
+    setSummary(t('Ищу в справочнике административно-территориального деления…'), false);
+
+    // Локальная выборка запускается сразу: если Cloudflare недоступен,
+    // пользователь всё равно увидит краткую справку из ate.json.
+    const localPromise = window.NovgorodReference
+      ? window.NovgorodReference.summarize(query).catch(() => null)
+      : null;
+    let settled = false;
+    let localTimer = null;
+
+    if (localPromise) {
+      localTimer = setTimeout(async () => {
+        if (settled) return;
+        const result = await localPromise;
+        if (!settled && result && result.summary) {
+          setSummary(result.summary, !!result.found);
+        }
+      }, 1200);
+    }
 
     // Локально сводку делает server.py, на публичном сайте — Cloudflare Worker.
     // Адрес Worker задаётся в data/rag-config.js.
@@ -753,10 +775,15 @@
       const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
       const apiBase = isLocal ? '' : configured;
       const apiUrl = (apiBase || '') + '/api/rag?name=' + encodeURIComponent(query);
-      const response = await fetch(apiUrl, { cache: 'no-store' });
+      const controller = new AbortController();
+      const apiTimer = setTimeout(() => controller.abort(), 6500);
+      const response = await fetch(apiUrl, { cache: 'no-store', signal: controller.signal });
+      clearTimeout(apiTimer);
       if (response.ok) {
         const neural = await response.json();
         if (neural && neural.summary) {
+          settled = true;
+          if (localTimer) clearTimeout(localTimer);
           setSummary(neural.summary, true);
           return;
         }
@@ -765,15 +792,21 @@
       // Ниже используется локальная выборка из data/ate.json.
     }
 
+    settled = true;
+    if (localTimer) clearTimeout(localTimer);
     if (!window.NovgorodReference) {
-      setSummary('Модуль поиска по справочнику не загрузился.', false);
+      setSummary(t('Модуль поиска по справочнику не загрузился.'), false);
       return;
     }
     try {
-      const result = await window.NovgorodReference.summarize(query);
-      setSummary(result.summary, !!result.found);
+      const result = localPromise ? await localPromise : await window.NovgorodReference.summarize(query);
+      if (result && result.summary) {
+        setSummary(result.summary, !!result.found);
+      } else {
+        setSummary(t('В справочнике точных упоминаний не найдено.'), false);
+      }
     } catch (error) {
-      setSummary('Не удалось загрузить справочник. Проверьте подключение и обновите страницу.', false);
+      setSummary(t('Не удалось загрузить справочник. Проверьте подключение и обновите страницу.'), false);
     }
   }
 

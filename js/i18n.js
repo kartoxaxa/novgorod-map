@@ -236,10 +236,92 @@
     "2026 год": "2026"
   };
 
+  const PLACE_NAMES = {
+    "Белозерский уезд": "Belozersky Uyezd",
+    "Боровичский уезд": "Borovichsky Uyezd",
+    "Боровический уезд": "Borovichsky Uyezd",
+    "Боровичиский уезд": "Borovichsky Uyezd",
+    "Валдайский уезд": "Valdaysky Uyezd",
+    "Кирилловский уезд": "Kirillovsky Uyezd",
+    "Крестецкий уезд": "Krestetsky Uyezd",
+    "Ладожский уезд": "Ladoga Uyezd",
+    "Новгородский уезд": "Novgorodsky Uyezd",
+    "Новогородский уезд": "Novgorodsky Uyezd",
+    "Старорусский уезд": "Starorussky Uyezd",
+    "Тихвинский уезд": "Tikhvinsky Uyezd",
+    "Устюжеский уезд": "Ustyuzhensky Uyezd",
+    "Устюженский уезд": "Ustyuzhensky Uyezd",
+    "Череповецкий уезд": "Cherepovetsky Uyezd",
+    "Череповесцкий уезд": "Cherepovetsky Uyezd",
+    "Демянский уезд": "Demyansky Uyezd",
+
+    "Чудовский район": "Chudovsky District",
+    "Черновской район": "Chernovsky District",
+    "Медведский район": "Medvedsky District",
+    "Новгородский район": "Novgorodsky District",
+    "Бронницкий район": "Bronnitsky District",
+    "Крестецкий район": "Krestetsky District",
+    "Торбинский район": "Torbinsky District",
+    "Угловский район": "Uglovsky District",
+    "Боровичский район": "Borovichsky District",
+    "Маловишерский район": "Malovishersky District",
+    "Опеченский район": "Opechensky District",
+    "Мошенский район": "Moshensky District",
+    "Ореховский район": "Orekhovsky District",
+    "Солецкий район": "Soletsky District",
+    "Подгощский район": "Podgoshchsky District",
+    "Волотовский район": "Volotovsky District",
+    "Старорусский район": "Starorussky District",
+    "Польский район": "Polsky District",
+    "Лычковский район": "Lychkovsky District",
+    "Валдайский район": "Valdaysky District",
+    "Бологовский район": "Bologovsky District",
+    "Белебелковский район": "Belebelkovsky District",
+    "Поддорский район": "Poddorsky District",
+    "Залучский район": "Zaluchsky District",
+    "Молвотицкий район": "Molvotitsky District",
+    "Демянский район": "Demyansky District",
+    "Полновский район": "Polnovsky District",
+    "Рождественский район": "Rozhdestvensky District",
+    "Бельский район": "Belsky District",
+    "Кончанский район": "Konchansky District",
+    "Минецкий район": "Minetsky District",
+    "Любытинский район": "Lyubytinsky District",
+    "Дрегельский район": "Dregelsky District",
+    "Окуловский район": "Okulovsky District",
+    "Пестовский район": "Pestovsky District",
+    "Батецкий район": "Batetsky District",
+    "Уторгошский район": "Utorgoshsky District",
+    "Хвойнинский район": "Khvoyninsky District",
+    "Шимский район": "Shimsky District",
+    "Мстинский район": "Mstinsky District",
+    "Полавский район": "Polavsky District",
+    "Солецкий муниципальный округ": "Soletsky District",
+    "Парфинский район": "Parfinsky District",
+    "Боровичи": "Borovichi",
+
+    "Борис Кириллович Зорин": "Boris Kirillovich Zorin",
+    "Николай Вячеславович Салоников": "Nikolay Vyacheslavovich Salonikov",
+    "Дмитрий Владимирович Семенов": "Dmitry Vladimirovich Semenov",
+    "Анастасия Витальевна Ритус": "Anastasia Vitalievna Ritus",
+    "Роман Алексеевич Клименков": "Roman Alekseevich Klimenkov",
+    "Светлана Сергеевна Захарян": "Svetlana Sergeevna Zakharyan",
+    "Роман Викторович Фёдоров": "Roman Viktorovich Fedorov",
+    "Ян Игоревич Пепелышев": "Yan Igorevich Pepelyshev",
+    "Михаил Артёмович Шестаков": "Mikhail Artemovich Shestakov",
+    "Актан Бактыбекович Аджалбеков": "Aktan Baktybekovich Adzhalbekov",
+    "Ильхом Радикович Исмаилов": "Ilkhom Radikovich Ismailov",
+    "Анна Игоревна Тараненко": "Anna Igorevna Taranenko",
+    "Трофим Сергеевич Миненко": "Trofim Sergeevich Minenko"
+  };
+
+  Object.assign(DICT, PLACE_NAMES);
+
   const PHRASES = [
     ["Сводка по справочнику", "Reference summary"],
     ["Ищу в справочнике административно-территориального деления…", "Searching the administrative-territorial reference…"],
     ["Модуль поиска по справочнику не загрузился.", "The reference search module failed to load."],
+    ["В справочнике точных упоминаний не найдено.", "No exact mentions were found in the reference book."],
     ["Не удалось загрузить справочник. Проверьте подключение и обновите страницу.", "Could not load the reference. Check your connection and refresh the page."],
     ["Показана карта", "Map shown"],
     ["Карта за этот год пока не загружена", "The map for this year is not loaded yet"],
@@ -305,6 +387,10 @@
     const text = String(value == null ? '' : value);
     const key = normalize(text);
     if (!key) return text;
+    const districtNumber = key.match(/^Район\s+(\d+)$/i);
+    if (districtNumber) return 'District ' + districtNumber[1];
+    const mapYears = key.match(/^Карта\s+(\d{4})\s*[-–]\s*(\d{4})$/i);
+    if (mapYears) return 'Map ' + mapYears[1] + '–' + mapYears[2];
     if (DICT[key]) return DICT[key];
     if (key.length > 220) return text;
     let result = text;
@@ -379,9 +465,11 @@
 
   function updateButton() {
     if (!button) return;
-    button.textContent = currentLang === 'en' ? 'RU' : 'EN';
-    button.setAttribute('aria-label', currentLang === 'en' ? 'Переключить на русский' : 'Switch to English');
-    button.setAttribute('title', currentLang === 'en' ? 'Переключить на русский' : 'Switch to English');
+    const english = currentLang === 'en';
+    button.classList.toggle('is-en', english);
+    button.setAttribute('aria-checked', english ? 'true' : 'false');
+    button.setAttribute('aria-label', english ? 'Switch to Russian' : 'Переключить на английский');
+    button.setAttribute('title', english ? 'Switch to Russian' : 'Переключить на английский');
   }
 
   function apply(nextLang) {
@@ -405,15 +493,21 @@
   function addButton() {
     const nav = document.querySelector('.site-nav');
     if (!nav) return;
-    if (nav.querySelector('.lang-toggle')) {
-      button = nav.querySelector('.lang-toggle');
+    if (nav.querySelector('.lang-switch')) {
+      button = nav.querySelector('.lang-switch');
       updateButton();
       return;
     }
     button = document.createElement('button');
     button.type = 'button';
-    button.className = 'lang-toggle';
+    button.className = 'lang-switch';
+    button.setAttribute('role', 'switch');
+    button.setAttribute('aria-checked', 'false');
     button.setAttribute('data-i18n-skip', '1');
+    button.innerHTML =
+      '<span class="lang-switch-side lang-switch-ru">RU</span>' +
+      '<span class="lang-switch-track"><span class="lang-switch-knob"></span></span>' +
+      '<span class="lang-switch-side lang-switch-en">EN</span>';
     button.addEventListener('click', () => {
       apply(currentLang === 'en' ? 'ru' : 'en');
     });
