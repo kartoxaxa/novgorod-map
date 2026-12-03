@@ -152,6 +152,16 @@
     yearInput: $('yearInput'),
     placeInput: $('placeInput'),
     suggestions: $('suggestions'),
+    requestCard: document.querySelector('.request-card'),
+    toggleSearchBtn: $('toggleSearchBtn'),
+    summaryCard: $('summaryCard'),
+    summaryBody: $('summaryBody'),
+    closeSummaryCard: $('closeSummaryCard'),
+    summaryFab: $('summaryFab'),
+    summaryDot: $('summaryDot'),
+    summarySheet: $('summarySheet'),
+    summarySheetBody: $('summarySheetBody'),
+    closeSummarySheet: $('closeSummarySheet'),
     timelineCard: $('timelineCard'),
     historyTitle: $('historyTitle'),
     yearSlider: $('yearSlider'),
@@ -649,6 +659,50 @@
     // Сводка под поиском отключена: результат показывается маркером и подсветкой на карте.
   }
 
+  function setSummary(text, found) {
+    const value = text || '';
+    if (els.summaryBody) els.summaryBody.textContent = value;
+    if (els.summarySheetBody) els.summarySheetBody.textContent = value;
+    if (els.summaryCard) els.summaryCard.hidden = false;
+    if (els.summaryDot) els.summaryDot.hidden = !found;
+  }
+
+  async function runReferenceSearch(name) {
+    const query = String(name || '').trim();
+    if (!query) return;
+    setSummary('Ищу в справочнике административно-территориального деления…', false);
+    if (!window.NovgorodReference) {
+      setSummary('Модуль поиска по справочнику не загрузился.', false);
+      return;
+    }
+    try {
+      const result = await window.NovgorodReference.summarize(query);
+      setSummary(result.summary, !!result.found);
+    } catch (error) {
+      setSummary('Не удалось загрузить справочник. Проверьте подключение и обновите страницу.', false);
+    }
+  }
+
+  if (els.toggleSearchBtn && els.requestCard) {
+    els.toggleSearchBtn.addEventListener('click', () => {
+      const collapsed = els.requestCard.classList.toggle('is-collapsed');
+      els.toggleSearchBtn.textContent = collapsed ? 'Показать поиск' : 'Скрыть поиск';
+      els.toggleSearchBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+  }
+  if (els.closeSummaryCard && els.summaryCard) {
+    els.closeSummaryCard.addEventListener('click', () => { els.summaryCard.hidden = true; });
+  }
+  if (els.summaryFab && els.summarySheet) {
+    els.summaryFab.addEventListener('click', () => {
+      els.summarySheet.hidden = !els.summarySheet.hidden;
+      if (!els.summarySheet.hidden && els.summaryDot) els.summaryDot.hidden = true;
+    });
+  }
+  if (els.closeSummarySheet && els.summarySheet) {
+    els.closeSummarySheet.addEventListener('click', () => { els.summarySheet.hidden = true; });
+  }
+
   function summaryLine(what, year) {
     return `${year} г.`;
   }
@@ -952,12 +1006,14 @@
     if (entry.type === 'uezd') {
       els.placeInput.value = entry.district.name;
       hideSuggestions();
+      runReferenceSearch(entry.district.name);
       showUezdResult(entry);
       return;
     }
     const place = entry.place;
     els.placeInput.value = place.name;
     hideSuggestions();
+    runReferenceSearch(place.name);
     showLocalResult(place, '', Number(els.yearInput.value) || START_YEAR);
   }
 
@@ -1012,6 +1068,7 @@
       showResult('<span class="result-status result-status--muted">Нужно место</span><p>Укажите город, посёлок или деревню.</p>');
       return;
     }
+    runReferenceSearch(placeText);
     const normalized = normalize(placeText);
     const local = settlements.find((place) => normalize(place.name) === normalized);
     if (local) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Карта — ГИС Атлас Великого Новгорода</title>
   <link rel="stylesheet" href="https://evamaps.ru/sdk/1/evamaps.css">
-  <link rel="stylesheet" href="css/style.css?v=45">
+  <link rel="stylesheet" href="css/style.css?v=46">
   <style>
     /* Палитра страницы «О проекте» */
     .page-map {
@@ -231,6 +231,7 @@
     <div class="map-layout">
       <aside class="sidebar">
         <section class="card request-card" aria-labelledby="requestTitle">
+          <button id="toggleSearchBtn" class="toggle-search-btn" type="button" aria-expanded="true">Скрыть поиск</button>
           <h2 id="requestTitle">Поиск места</h2>
           <form id="requestForm" novalidate>
             <label class="field" for="yearInput">
@@ -247,6 +248,13 @@
             </label>
             <button class="btn btn--dark btn--block" type="submit">Показать на карте</button>
           </form>
+          <section id="summaryCard" class="summary-card" hidden>
+            <div class="summary-head">
+              <strong>Сводка по справочнику</strong>
+              <button id="closeSummaryCard" class="summary-close" type="button" aria-label="Скрыть сводку">×</button>
+            </div>
+            <div id="summaryBody" class="summary-body"></div>
+          </section>
           <p class="hint">Введите название уезда — он подсветится целиком. Или введите деревню: маркер появится в любом случае, а подсветка уезда — если точка попала в загруженный контур.</p>
         </section>
       </aside>
@@ -301,6 +309,18 @@
     </div>
   </main>
 
+  <button id="summaryFab" class="summary-fab" type="button" aria-label="Открыть сводку">
+    <span>Сводка</span>
+    <span id="summaryDot" class="summary-dot" hidden></span>
+  </button>
+  <section id="summarySheet" class="summary-sheet" aria-labelledby="summarySheetTitle" hidden>
+    <div class="summary-head">
+      <strong id="summarySheetTitle">Сводка по справочнику</strong>
+      <button id="closeSummarySheet" class="summary-close" type="button" aria-label="Закрыть сводку">×</button>
+    </div>
+    <div id="summarySheetBody" class="summary-body"></div>
+  </section>
+
   <footer class="site-footer">
     <span>Подложка: © OpenStreetMap · © EvaMaps. Границы и пункты: © OpenStreetMap contributors (ODbL).</span>
     <nav aria-label="Ссылки подвала">
@@ -318,7 +338,8 @@
   <script src="data/history.js?v=32"></script>
   <script src="data/shared-maps.js?v=1"></script>
   <script src="js/geo-index.js?v=8"></script>
-  <script src="js/app.js?v=64"></script>
+  <script src="js/reference-search.js?v=1"></script>
+  <script src="js/app.js?v=65"></script>
   <script src="js/admin-nav.js?v=4"></script>
   <script>
     (function () {
