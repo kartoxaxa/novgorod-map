@@ -1,50 +1,45 @@
-# Cloudflare Workers + Workers AI
+# Cloudflare Worker + Workers AI
 
-Сайт и нейросетевая сводка работают на одном Cloudflare Worker, без Python и
-без API-ключа в браузере.
+Сайт работает на GitHub Pages, а нейросетевая сводка — на Cloudflare Worker.
+Так сайт отдаёт большие карты и справочник быстро, а LLM работает без Python
+и без API-ключа в браузере.
 
-## Что уже лежит в репозитории
+## Схема
 
-- `src/worker.js` — Worker: отдаёт статику и обрабатывает `/api/rag`;
-- `functions/api/rag.js` — логика поиска по `data/ate.json` и вызова LLM;
-- `wrangler.toml` — Worker, static assets и binding `AI`;
-- `.assetsignore` — не публикует `.env`, `server.py`, `tools/` и другие
-  служебные файлы;
-- `data/rag-config.js` — адрес API. Для Cloudflare оставьте пустым: сайт и API
-  на одном домене.
+```text
+GitHub Pages: https://kartoxaxa.github.io/novgorod-map/
+        │
+        └── /api/rag?name=... ──> Cloudflare Worker
+                                      │
+                                      ├── data/ate.json с GitHub Pages
+                                      └── Workers AI binding AI
+```
 
-## Настройки Worker
+## Что лежит в репозитории
 
-В Cloudflare у проекта должны быть:
+- `src/worker.js` — Worker с `/api/rag`;
+- `functions/api/rag.js` — поиск по `data/ate.json` и вызов LLM;
+- `wrangler.toml` — Worker и binding `AI`;
+- `data/rag-config.js` — адрес Cloudflare Worker;
+- `data/ate.json` — справочник.
+
+Worker не отдаёт статику: при открытии его домена он перенаправляет на GitHub
+Pages. Это сделано специально, потому что большие карты и `ate.json` надёжнее
+отдавать напрямую с GitHub Pages.
+
+## Настройки Cloudflare
+
+В проекте Worker должны быть:
 
 ```text
 Build command: npx wrangler deploy
 Branch: main
 ```
 
-Именно `main` собирает текущий Worker. Если в настройках указана другая ветка,
-переключите её на `main`.
-
-`wrangler.toml` уже содержит:
-
-```toml
-main = "src/worker.js"
-
-[assets]
-directory = "."
-binding = "ASSETS"
-run_worker_first = ["/api/*"]
-
-[ai]
-binding = "AI"
-```
-
-Отдельно добавлять binding через Dashboard не нужно: он создаётся из
-`wrangler.toml` при деплое.
+`wrangler.toml` уже содержит `main = "src/worker.js"` и binding `AI`.
+Отдельно добавлять binding через Dashboard не нужно.
 
 ## Проверка
-
-После успешного деплоя откройте:
 
 ```text
 https://novgorod-map.ritusanastasia.workers.dev/api/rag?name=Толочно
@@ -52,11 +47,11 @@ https://novgorod-map.ritusanastasia.workers.dev/api/rag?name=Толочно
 
 Должен вернуться JSON с полем `summary`.
 
-Если Workers AI не привязан, вернётся `503`, а сайт автоматически покажет
-локальную выборку из `ate.json`.
+Публичная страница:
 
-## Если Cloudflare собирает старую ветку
+```text
+https://kartoxaxa.github.io/novgorod-map/map.html
+```
 
-В логах сборки не должно быть `contacts.html`, `data/archive-*.js`, `tools/` —
-это файлы старой ветки `main`. Если они появляются, значит проект собирает не
-тот коммит. Переключите ветку на `main` и сделайте redeploy.
+При поиске «Толочно» под кнопкой «Показать на карте» должна появиться
+нейросетевая сводка.

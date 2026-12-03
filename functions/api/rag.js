@@ -1,4 +1,4 @@
-const DATA_URL = '/data/ate.json';
+const DATA_URL = 'https://kartoxaxa.github.io/novgorod-map/data/ate.json';
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_CHARS = 20000;
 const MAX_FRAGMENT = 1500;
@@ -125,13 +125,9 @@ function pack(name, data) {
   };
 }
 
-async function loadData(request, env) {
+async function loadData() {
   if (!dataPromise) {
-    const dataUrl = new URL(DATA_URL, request.url);
-    const responsePromise = env && env.ASSETS
-      ? env.ASSETS.fetch(dataUrl)
-      : fetch(dataUrl, { cf: { cacheTtl: 300 } });
-    dataPromise = responsePromise
+    dataPromise = fetch(DATA_URL, { cf: { cacheTtl: 300 } })
       .then((response) => {
         if (!response.ok) throw new Error('Не удалось загрузить справочник');
         return response.json();
@@ -162,7 +158,7 @@ export async function handleRag(request, env) {
   if (!env || !env.AI) return json(503, { error: 'Не подключён Workers AI binding AI' });
 
   try {
-    const data = await loadData(request, env);
+    const data = await loadData();
     const packed = pack(name, data);
     if (!packed.found) {
       return json(200, {
