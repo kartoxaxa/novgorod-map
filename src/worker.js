@@ -1,6 +1,6 @@
 import { handleRag } from '../functions/api/rag.js';
 
-const SITE = 'https://kartoxaxa.github.io/novgorod-map';
+const SITE = 'https://kartoxaxa.github.io/novgorod-map/';
 
 export default {
   async fetch(request, env) {
@@ -10,7 +10,7 @@ export default {
       return handleRag(request, env);
     }
 
-    const target = new URL(url.pathname + url.search, SITE);
-    return Response.redirect(target.toString(), 302);
+    const path = url.pathname.replace(/^\/+/, '');
+    return Response.redirect(SITE + path + url.search, 302);
   }
 };
