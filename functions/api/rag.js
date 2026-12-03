@@ -79,14 +79,19 @@ function editDistance(a, b) {
   return previous[right.length];
 }
 
+function containsWord(source, target) {
+  if (!source || !target) return false;
+  return (' ' + source + ' ').indexOf(' ' + target + ' ') !== -1;
+}
+
 function nameMatchScore(candidate, query) {
   const source = normalize(candidate);
   const target = normalize(query);
   if (!source || !target) return null;
-  if (source.includes(target)) return 0;
+  if (containsWord(source, target)) return 0;
   if (!/[a-z]/.test(target)) return null;
   const cyrillic = transliterateToCyrillic(target);
-  if (cyrillic && source.includes(cyrillic)) return 0;
+  if (cyrillic && containsWord(source, cyrillic)) return 0;
   const sourceName = source.split(/[,\s]+/).filter(Boolean)[0] || source;
   const targetName = cyrillic.split(/\s+/).filter(Boolean)[0] || cyrillic;
   if (sourceName.length < 3 || targetName.length < 3 ||
@@ -145,7 +150,7 @@ function find(data, name) {
   }
   (data.paragraphs || []).forEach((paragraph) => {
     const text = normalize(paragraph.text || '');
-    if (text.includes(query) || (cyrillicQuery && text.includes(cyrillicQuery))) paragraphs.push(paragraph);
+    if (containsWord(text, query) || (cyrillicQuery && containsWord(text, cyrillicQuery))) paragraphs.push(paragraph);
   });
 
   if (!rows.length && !paragraphs.length && stems.length) {
