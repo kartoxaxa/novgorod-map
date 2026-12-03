@@ -428,7 +428,7 @@
       icon.style.cssText = 'display:block;width:0;height:0;';
       labels.push(EvaMaps.marker(position, {
         icon: icon,
-        label: shortUezdName(district.name),
+        label: district.shortName || shortUezdName(district.name),
         keyboard: false,
         riseOnHover: false
       }));
