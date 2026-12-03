@@ -675,10 +675,12 @@
     if (!query) return;
     setSummary('Ищу в справочнике административно-территориального деления…', false);
 
-    // Если сайт запущен через server.py и в .env заданы API_KEY/ACCOUNT_ID,
-    // сводку делает нейросетевая модель Cloudflare AI.
+    // Локально сводку делает server.py, на публичном сайте — Cloudflare Worker.
+    // Адрес Worker задаётся в data/rag-config.js.
     try {
-      const apiBase = String(window.NOVGOROD_RAG_API || '').replace(/\/+$/, '');
+      const configured = String(window.NOVGOROD_RAG_API || '').replace(/\/+$/, '');
+      const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      const apiBase = isLocal ? '' : configured;
       const apiUrl = (apiBase || '') + '/api/rag?name=' + encodeURIComponent(query);
       const response = await fetch(apiUrl, { cache: 'no-store' });
       if (response.ok) {
