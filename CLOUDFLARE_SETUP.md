@@ -1,46 +1,62 @@
-# Cloudflare Pages + Workers AI
+# Cloudflare Workers + Workers AI
 
-На Cloudflare можно разместить и сам сайт, и нейросетевую сводку — без Python,
-Render и без API-ключа в браузере. Для этого используется Pages Function
-`functions/api/rag.js` и Workers AI binding `AI`.
+Сайт и нейросетевая сводка работают на одном Cloudflare Worker, без Python и
+без API-ключа в браузере.
 
 ## Что уже лежит в репозитории
 
-- `functions/api/rag.js` — серверная функция `/api/rag`;
-- `wrangler.toml` — конфигурация Pages и binding `AI`;
-- `data/ate.json` — справочник;
+- `src/worker.js` — Worker: отдаёт статику и обрабатывает `/api/rag`;
+- `functions/api/rag.js` — логика поиска по `data/ate.json` и вызова LLM;
+- `wrangler.toml` — Worker, static assets и binding `AI`;
+- `.assetsignore` — не публикует `.env`, `server.py`, `tools/` и другие
+  служебные файлы;
 - `data/rag-config.js` — адрес API. Для Cloudflare оставьте пустым: сайт и API
-  будут на одном домене.
+  на одном домене.
 
-## Подключение
+## Настройки Worker
 
-1. Откройте Cloudflare Dashboard → **Workers & Pages**.
-2. **Create application → Pages → Connect to Git**.
-3. Выберите репозиторий `kartoxaxa/novgorod-map`.
-4. Branch: `карты`.
-5. Build command: оставить пустым.
-6. Build output directory: `/`.
-7. Создайте проект.
+В Cloudflare у проекта должны быть:
 
-## Workers AI
+```text
+Build command: npx wrangler deploy
+Branch: main
+```
 
-1. Откройте созданный Pages-проект.
-2. **Settings → Bindings → Add → Workers AI**.
-3. Variable name: `AI`.
-4. Сохраните и сделайте redeploy.
+Именно `main` собирает текущий Worker. Если в настройках указана другая ветка,
+переключите её на `main`.
 
-После этого `/api/rag?name=Толочно` будет работать на домене Pages, а сайт
-будет получать нейросетевую сводку без Python-сервера.
+`wrangler.toml` уже содержит:
+
+```toml
+main = "src/worker.js"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[ai]
+binding = "AI"
+```
+
+Отдельно добавлять binding через Dashboard не нужно: он создаётся из
+`wrangler.toml` при деплое.
 
 ## Проверка
 
-Откройте:
+После успешного деплоя откройте:
 
 ```text
-https://ваш-проект.pages.dev/api/rag?name=Толочно
+https://novgorod-map.ritusanastasia.workers.dev/api/rag?name=Толочно
 ```
 
 Должен вернуться JSON с полем `summary`.
 
-Если Workers AI не привязан, функция вернёт `503`, а сайт автоматически
-покажет локальную выборку из `ate.json`.
+Если Workers AI не привязан, вернётся `503`, а сайт автоматически покажет
+локальную выборку из `ate.json`.
+
+## Если Cloudflare собирает старую ветку
+
+В логах сборки не должно быть `contacts.html`, `data/archive-*.js`, `tools/` —
+это файлы старой ветки `main`. Если они появляются, значит проект собирает не
+тот коммит. Переключите ветку на `main` и сделайте redeploy.

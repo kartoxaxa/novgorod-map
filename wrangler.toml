@@ -1,6 +1,15 @@
 name = "novgorod-map"
+main = "src/worker.js"
 compatibility_date = "2026-12-03"
-pages_build_output_dir = "."
+workers_dev = true
+
+[observability]
+enabled = true
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 
 [ai]
 binding = "AI"

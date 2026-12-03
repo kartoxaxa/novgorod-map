@@ -2,7 +2,6 @@ const DATA_URL = '/data/ate.json';
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_CHARS = 20000;
 const MAX_FRAGMENT = 1500;
-const LETTER = 'А-Яа-яЁё';
 
 let dataPromise = null;
 
@@ -126,9 +125,13 @@ function pack(name, data) {
   };
 }
 
-async function loadData(request) {
+async function loadData(request, env) {
   if (!dataPromise) {
-    dataPromise = fetch(new URL(DATA_URL, request.url), { cf: { cacheTtl: 300 } })
+    const dataUrl = new URL(DATA_URL, request.url);
+    const responsePromise = env && env.ASSETS
+      ? env.ASSETS.fetch(dataUrl)
+      : fetch(dataUrl, { cf: { cacheTtl: 300 } });
+    dataPromise = responsePromise
       .then((response) => {
         if (!response.ok) throw new Error('Не удалось загрузить справочник');
         return response.json();
@@ -152,14 +155,14 @@ function json(status, payload) {
   });
 }
 
-export async function onRequestGet(context) {
-  const url = new URL(context.request.url);
+export async function handleRag(request, env) {
+  const url = new URL(request.url);
   const name = (url.searchParams.get('name') || '').trim();
   if (!name) return json(400, { error: 'Не указано название населённого пункта' });
-  if (!context.env.AI) return json(503, { error: 'Не подключён Workers AI binding AI' });
+  if (!env || !env.AI) return json(503, { error: 'Не подключён Workers AI binding AI' });
 
   try {
-    const data = await loadData(context.request);
+    const data = await loadData(request, env);
     const packed = pack(name, data);
     if (!packed.found) {
       return json(200, {
@@ -174,7 +177,7 @@ export async function onRequestGet(context) {
       notes.push('Точных упоминаний названия нет, найдены только однокоренные слова. Не выдавай их за историю самого пункта.');
     }
     const prompt = `Населённый пункт: ${name}\n${notes.join('\n')}\n\nФрагменты:\n${packed.context}\n\nСоставь историю преобразований.`;
-    const answer = await context.env.AI.run(MODEL, {
+    const answer = await env.AI.run(MODEL, {
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: prompt }
@@ -192,4 +195,8 @@ export async function onRequestGet(context) {
   } catch (error) {
     return json(503, { error: String(error && error.message ? error.message : error) });
   }
+}
+
+export async function onRequestGet(context) {
+  return handleRag(context.request, context.env);
 }
