@@ -210,6 +210,9 @@ API_KEY=<Cloudflare API token>
 ACCOUNT_ID=<Cloudflare account id>
 LLM_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
 PORT=8000
+
+# Только если включаете сохранение карт на сервере (раздел 17)
+ADMIN_TOKEN=<длинный случайный токен>
 ```
 
 Права:
@@ -300,6 +303,29 @@ server {
         try_files $uri $uri/ =404;
     }
 
+    # Не отдаём секреты, серверный код и пользовательские данные
+    location ~ /\. {
+        deny all;
+    }
+    location ^~ /server-data/ {
+        deny all;
+    }
+    location ^~ /rag/ {
+        deny all;
+    }
+    location = /server.py {
+        deny all;
+    }
+    location = /requirements.txt {
+        deny all;
+    }
+    location = /Procfile {
+        deny all;
+    }
+    location = /render.yaml {
+        deny all;
+    }
+
     location /api/ {
         proxy_pass http://127.0.0.1:8000;
         proxy_http_version 1.1;
@@ -326,7 +352,7 @@ sudo systemctl reload nginx
 
 ### Вариант 2. Nginx проксирует всё на Python
 
-Проще, но статика идёт через Python:
+Проще, но статика идёт через Python. **Не используйте этот вариант без блокировки `.env`, `server-data/`, `rag/` и `server.py`:** стандартный `SimpleHTTPRequestHandler` может отдать эти файлы по прямому URL. Для публичного сервера предпочтителен вариант 1.
 
 ```nginx
 server {
@@ -535,7 +561,347 @@ curl -I https://gis.example.ru/
 
 ---
 
-## 17. Текущие публичные адреса
+## 17. Как сделать сохранение карт на сервере
+
+Сейчас редактор сохраняет карты только в `localStorage` браузера. На сервере ничего не записывается. Ниже — как это изменить.
+
+### 17.1. Что именно нужно сохранять
+
+Есть два разных сценария:
+
+1. **Рабочие копии редактора** — карты, которые пользователь открыл и правит. Их можно хранить на сервере, чтобы они не пропадали при очистке браузера.
+2. **Опубликованные карты** — то, что видят все посетители. Это `data/shared-maps.js`.
+
+Их лучше разделить:
+
+```text
+server-data/maps/<id>.json       — рабочие копии
+data/shared-maps.js              — опубликованные карты для сайта
+server-data/backups/             — резервные копии
+```
+
+`server-data/` уже исключён из Git.
+
+### 17.2. Рекомендуемая схема
+
+```text
+Редактор в браузере
+        │
+        ├── GET  /api/maps              — список карт
+        ├── GET  /api/maps/<id>         — открыть карту
+        ├── POST /api/maps              — сохранить рабочую копию
+        ├── DELETE /api/maps/<id>       — удалить копию
+        └── POST /api/maps/<id>/publish — опубликовать для всех
+                    │
+                    ▼
+        server-data/maps/*.json
+                    │
+                    └── publish → data/shared-maps.js
+```
+
+Публикация должна быть отдельным действием. Пользователь может сколько угодно править свою копию, но сайт меняется только после публикации.
+
+### 17.3. Вариант с отдельным FastAPI-сервисом
+
+Текущий `server.py` — простой HTTP-сервер без записи файлов. Чтобы не ломать его, можно добавить отдельный сервис `api_server.py` на порту `8001`.
+
+Установка:
+
+```bash
+sudo -u gis .venv/bin/pip install fastapi uvicorn
+```
+
+Пример `api_server.py`:
+
+```python
+import json
+import os
+import shutil
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+
+ROOT = Path(__file__).resolve().parent
+MAPS_DIR = ROOT / "server-data" / "maps"
+BACKUP_DIR = ROOT / "server-data" / "backups"
+PUBLISHED = ROOT / "data" / "shared-maps.js"
+TOKEN = os.environ.get("ADMIN_TOKEN", "")
+
+MAPS_DIR.mkdir(parents=True, exist_ok=True)
+BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+
+app = FastAPI(title="Novgorod Map API")
+
+
+class MapPayload(BaseModel):
+    id: str | None = None
+    name: str
+    yearFrom: int
+    yearTo: int
+    data: dict[str, Any]
+
+
+def require_token(authorization: str | None) -> None:
+    if not TOKEN:
+        raise HTTPException(503, "ADMIN_TOKEN is not configured")
+    if authorization != f"Bearer {TOKEN}":
+        raise HTTPException(401, "Unauthorized")
+
+
+def map_path(map_id: str) -> Path:
+    safe = "".join(ch for ch in map_id if ch.isalnum() or ch in "-_")
+    if not safe:
+        raise HTTPException(400, "Bad map id")
+    return MAPS_DIR / f"{safe}.json"
+
+
+def read_map(map_id: str) -> dict:
+    path = map_path(map_id)
+    if not path.exists():
+        raise HTTPException(404, "Map not found")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@app.get("/api/maps")
+def list_maps(authorization: str | None = Header(default=None)):
+    require_token(authorization)
+    items = []
+    for path in sorted(MAPS_DIR.glob("*.json")):
+        item = json.loads(path.read_text(encoding="utf-8"))
+        items.append({
+            "id": item.get("id", path.stem),
+            "name": item.get("name", path.stem),
+            "yearFrom": item.get("yearFrom"),
+            "yearTo": item.get("yearTo"),
+            "updated": item.get("updated"),
+        })
+    return items
+
+
+@app.get("/api/maps/{map_id}")
+def get_map(map_id: str, authorization: str | None = Header(default=None)):
+    require_token(authorization)
+    return read_map(map_id)
+
+
+@app.post("/api/maps")
+def save_map(payload: MapPayload, authorization: str | None = Header(default=None)):
+    require_token(authorization)
+    map_id = payload.id or uuid.uuid4().hex
+    item = {
+        "id": map_id,
+        "name": payload.name,
+        "yearFrom": payload.yearFrom,
+        "yearTo": payload.yearTo,
+        "updated": datetime.now(timezone.utc).isoformat(),
+        "data": payload.data,
+    }
+    text = json.dumps(item, ensure_ascii=False)
+    if len(text.encode("utf-8")) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Map is too large")
+    path = map_path(map_id)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+    return {key: item[key] for key in ("id", "name", "yearFrom", "yearTo", "updated")}
+
+
+@app.delete("/api/maps/{map_id}")
+def delete_map(map_id: str, authorization: str | None = Header(default=None)):
+    require_token(authorization)
+    path = map_path(map_id)
+    if path.exists():
+        path.unlink()
+    return {"deleted": map_id}
+
+
+@app.post("/api/maps/{map_id}/publish")
+def publish_map(map_id: str, authorization: str | None = Header(default=None)):
+    require_token(authorization)
+    item = read_map(map_id)
+    published = []
+    for path in sorted(MAPS_DIR.glob("*.json")):
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        published.append({
+            "name": saved.get("name", path.stem),
+            "yearFrom": saved.get("yearFrom"),
+            "yearTo": saved.get("yearTo"),
+            "updated": saved.get("updated"),
+            "data": saved.get("data", {}),
+        })
+
+    if PUBLISHED.exists():
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        shutil.copy2(PUBLISHED, BACKUP_DIR / f"shared-maps-{stamp}.js")
+
+    body = "// Файл сгенерирован сервером.\n" + \
+           "window.NOVGOROD_SHARED_MAPS = " + \
+           json.dumps(published, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    tmp = PUBLISHED.with_suffix(".js.tmp")
+    tmp.write_text(body, encoding="utf-8")
+    os.replace(tmp, PUBLISHED)
+    return {"published": item.get("name", map_id), "count": len(published)}
+```
+
+Запуск:
+
+```bash
+cd /var/www/novgorod-map
+sudo -u gis mkdir -p server-data/maps server-data/backups
+sudo -u gis chown -R gis:gis server-data
+sudo -u gis chmod 700 server-data
+sudo -u gis chown gis:gis data/shared-maps.js
+sudo -u gis .venv/bin/uvicorn api_server:app --host 127.0.0.1 --port 8001
+```
+
+Для автозапуска создайте `/etc/systemd/system/novgorod-map-api.service`:
+
+```ini
+[Unit]
+Description=Novgorod Map save API
+After=network.target
+
+[Service]
+Type=simple
+User=gis
+Group=gis
+WorkingDirectory=/var/www/novgorod-map
+EnvironmentFile=/var/www/novgorod-map/.env
+ExecStart=/var/www/novgorod-map/.venv/bin/uvicorn api_server:app --host 127.0.0.1 --port 8001
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now novgorod-map-api
+sudo systemctl status novgorod-map-api
+```
+
+Добавьте `ADMIN_TOKEN` в `.env`:
+
+```text
+ADMIN_TOKEN=<длинный случайный токен>
+```
+
+Пример генерации:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+### 17.4. Nginx: разделить RAG и сохранение карт
+
+```nginx
+location = /api/rag {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_read_timeout 120s;
+}
+
+location /api/maps {
+    proxy_pass http://127.0.0.1:8001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_read_timeout 120s;
+    client_max_body_size 10m;
+}
+```
+
+`server-data/` не должен быть доступен как статика. Проверьте, что Nginx не отдаёт эту папку по URL.
+
+### 17.5. Что изменить во фронтенде
+
+Сейчас в `js/admin.js` функции `getSavedMaps()` и `setSavedMaps()` синхронно работают с `localStorage`. Для сервера их нужно заменить на асинхронные запросы.
+
+Пример обёрток:
+
+```js
+async function apiMaps(token) {
+  const response = await fetch('/api/maps', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+async function apiSaveMap(token, item) {
+  const response = await fetch('/api/maps', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + token
+    },
+    body: JSON.stringify({
+      id: item.id || null,
+      name: item.name,
+      yearFrom: item.yearFrom,
+      yearTo: item.yearTo,
+      data: item.data
+    })
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+```
+
+Что поменять в редакторе:
+
+- при открытии раздела «Карты» — запрашивать список с `/api/maps`;
+- «Открыть для правки» — загружать карту с `/api/maps/<id>`;
+- «Сохранить» — отправлять `POST /api/maps`;
+- «Удалить» — отправлять `DELETE /api/maps/<id>`;
+- «Опубликовать» — отправлять `POST /api/maps/<id>/publish`;
+- если API недоступен — оставить `localStorage` как аварийный кэш.
+
+Токен нельзя хранить в JS-файле. Для демонстрации можно спросить его через `prompt()` и держать в `sessionStorage`, но для постоянной работы нужен нормальный вход в админку.
+
+### 17.6. Если нужны отдельные карты для каждого пользователя
+
+Тогда одного `ADMIN_TOKEN` мало. Нужны:
+
+- пользователи или хотя бы анонимные сессии;
+- поле `owner` у карты;
+- проверка, что пользователь видит только свои карты;
+- отдельная роль «публикатор» для записи в `shared-maps.js`.
+
+Для небольшой демонстрации проще один общий набор карт и один администратор.
+
+### 17.7. Безопасность и ограничения
+
+- запись карт — только по токену и только по HTTPS;
+- ограничение размера тела запроса (например, 8–10 МБ);
+- валидация структуры карты;
+- атомарная запись через временный файл и `os.replace`;
+- резервная копия `shared-maps.js` перед публикацией;
+- `server-data/` не отдавать через Nginx;
+- права на `data/shared-maps.js` — только у пользователя `gis`;
+- при нескольких редакторах добавить блокировки/версии, чтобы не перезаписывать чужие изменения;
+- для большого числа карт вместо JSON-файлов лучше SQLite или PostgreSQL.
+
+### 17.8. Чек-лист сохранения на сервере
+
+- [ ] Создан `server-data/maps/`.
+- [ ] Настроен `ADMIN_TOKEN`.
+- [ ] `api_server.py` запущен через systemd.
+- [ ] Nginx проксирует `/api/maps` на `8001`, а `/api/rag` — на `8000`.
+- [ ] Редактор сохраняет карту и после перезагрузки страницы она на месте.
+- [ ] Публикация обновляет `data/shared-maps.js`.
+- [ ] Старая версия `shared-maps.js` лежит в `server-data/backups/`.
+- [ ] `server-data/` недоступен по прямому URL.
+- [ ] Токен не попал в Git и в клиентский JS.
+
+---
+
+## 18. Текущие публичные адреса
 
 - Сайт: `https://kartoxaxa.github.io/novgorod-map/`
 - Карта: `https://kartoxaxa.github.io/novgorod-map/map.html`
